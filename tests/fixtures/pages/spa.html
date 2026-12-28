@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>单页应用</title></head>
+<body style="background:#fff"><nav><a href="/orders">工单</a> <a href="/reports">报表</a> <a href="#/hash">哈希路由</a></nav><div id="view"></div>
+<script>
+const pages = { '/orders': '工单列表', '/reports': '报表中心' };
+function draw() { view.innerHTML = ''; setTimeout(() => { const t = location.hash ? '哈希页面 ' + location.hash : pages[location.pathname] || '首页'; document.title = t; view.innerHTML = '<h1>' + t + '</h1><button onclick="this.textContent=\'好\'">' + t + '按钮</button>'; }, 250); }
+document.querySelector('nav').onclick = e => { const a = e.target.closest('a'); if (!a || a.hash) return; e.preventDefault(); history.pushState({}, '', a.getAttribute('href')); draw(); };
+onpopstate = onhashchange = draw; draw();
+</script></body></html>

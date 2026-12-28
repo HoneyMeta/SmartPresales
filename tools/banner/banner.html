@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- README banner. Rendered by render.mjs: ?lang=zh or ?lang=en, 1280×480 at double resolution. The picture has no text in it, so every word here can be corrected. -->
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 480px; overflow: hidden; position: relative; background: #050f12; color: #fff; font-family: 'HarmonyOS Sans SC', 'MiSans', 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+  .art { position: absolute; right: 0; top: 0; width: 830px; height: 480px; background: url(art.jpg) right 34% / 900px auto no-repeat; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #050f12 0 36%, rgba(5, 15, 18, 0.86) 44%, rgba(5, 15, 18, 0) 60%), linear-gradient(0deg, rgba(5, 15, 18, 0.7), transparent 26%); }
+  .text { position: absolute; left: 64px; top: 50%; width: 600px; transform: translateY(-50%); }
+  .name { display: flex; align-items: center; gap: 18px; white-space: nowrap; }
+  .name img { width: 66px; height: 66px; flex: none; }
+  h1 { font-size: 46px; line-height: 1.2; font-weight: 700; letter-spacing: 0.5px; }
+  h1 em { font-style: normal; color: #35bcc7; }
+  .what { margin-top: 26px; font-size: 25px; line-height: 1.5; font-weight: 600; }
+  .list { margin-top: 8px; font-size: 17px; line-height: 1.7; color: #7fc3ca; }
+  .tags { display: flex; gap: 10px; margin-top: 26px; }
+  .tags span { padding: 5px 13px; border: 1px solid rgba(53, 188, 199, 0.55); border-radius: 99px; font-size: 14.5px; line-height: 1.5; color: #d5eef0; white-space: nowrap; }
+  .tags .hot { border-color: #e8912d; color: #ffc27a; }
+  [lang='en'] h1 { font-size: 50px; } [lang='en'] .what { font-size: 24px; }
+</style>
+<div class="art"></div>
+<div class="shade"></div>
+<div class="text">
+  <div class="name">
+    <img src="../../apps/desktop/build/icon.svg" alt="" />
+    <h1></h1>
+  </div>
+  <p class="what"></p>
+  <p class="list"></p>
+  <div class="tags"></div>
+</div>
+<script>
+  const T = {
+    zh: { name: '蜂元<em>售前智能体</em>', what: '自己操作浏览器，边演示边讲解，随时答疑', list: '自动演示 · 语音字幕 · 知识库答疑 · 带练 · 实施清单 · 官网演示', tags: ['固定脚本，不靠临场发挥', '回答都有出处', '断网也能讲', '*AGPL 开源'] },
+    en: { name: 'Smart<em>Presales</em>', what: 'Open-source AI agent that demos your web app live', list: 'Drives Chrome · Narrates with subtitles · Answers from your docs', tags: ['Scripted, repeatable demos', 'Cited answers', 'Narrates offline', '*AGPL open source'] },
+  };
+  const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh', t = T[lang], $ = (s) => document.querySelector(s);
+  document.documentElement.lang = lang; $('h1').innerHTML = t.name; $('.what').textContent = t.what; $('.list').textContent = t.list;
+  for (const x of t.tags) { const e = document.createElement('span'); e.textContent = x.replace(/^\*/, ''); if (x[0] === '*') e.className = 'hot'; $('.tags').append(e); }
+</script>

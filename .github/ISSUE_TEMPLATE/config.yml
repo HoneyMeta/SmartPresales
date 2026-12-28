@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability / 报告安全问题
+    url: https://github.com/HoneyMeta/SmartPresales/security/advisories/new
+    about: Please report security problems privately (see SECURITY.md), not in a public issue.
+  - name: Product packs, commercial licence and support / 产品包制作、商业授权
+    url: https://www.honeymeta.com/
+    about: E-mail dev@honeymeta.com.

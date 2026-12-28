@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><title>杂项测试</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "Microsoft YaHei", sans-serif; }
+  section { padding: 12px 24px; border-bottom: 1px solid #ddd; }
+  #slide.go { animation: slide 1.6s ease-in-out 1 both; }
+  @keyframes slide { from { transform: translateX(0) } to { transform: translateX(420px) } }
+  #endless { animation: back 3s linear infinite alternate; position: relative; }
+  @keyframes back { from { left: 0 } to { left: 300px } }
+  #cover { position: relative; width: 160px; height: 40px; }
+  #cover > div { position: absolute; inset: 0; background: #ccc; }
+  #menu ul { display: none; } #menu.on ul { display: block; }
+  #tip { display: none } #hov:hover + #tip { display: inline }
+  #scroller { height: 140px; overflow: auto; border: 1px solid #aaa; }
+  #ed { min-height: 30px; border: 1px solid #aaa; padding: 4px; }
+  #stage { background: #123; color: #fff; padding: 20px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<section><span id="out">还没有操作</span> <span id="n">0</span></section>
+<section>
+  <button onclick="log('普通')">普通按钮</button>
+  <button ondblclick="log('双击')" oncontextmenu="event.preventDefault();log('右键')">双击右键</button>
+  <button id="slide" onclick="log('移动 ' + event.isTrusted)">移动按钮</button>
+  <button onclick="setTimeout(() => { const b = document.createElement('button'); b.textContent = '迟到按钮'; b.onclick = () => log('迟到'); late.append(b); }, 1200)">生成迟到按钮</button><span id="late"></span>
+  <button disabled>禁用按钮</button>
+  <button style="visibility:hidden">隐形按钮</button><button style="display:none">双份按钮</button><button onclick="log('双份')">双份按钮</button>
+  <span class="sr">只给读屏的文字</span>
+</section>
+<section><button id="endless" onclick="log('不停')">不停移动</button></section>
+<section>
+  <div id="cover"><button onclick="log('不该点到')">被挡按钮</button><div></div></div>
+  <div id="menu" onmouseenter="this.className='on'" onmouseleave="this.className=''">悬停菜单<ul><li><button onclick="log('菜单项')">菜单项</button></li></ul></div>
+  <span><button onmouseover="if (!window.redrawn) { window.redrawn = 1; const p = this.parentNode; p.innerHTML = p.innerHTML; }" onclick="log('重绘后点到')">重绘按钮</button></span>
+  <button id="hov">悬停</button><span id="tip">悬停提示</span>
+</section>
+<section>
+  <label for="nat">原生下拉</label> <select id="nat" onchange="log('选了 ' + this.value)"><option value="1">苹果</option><option value="2">香蕉</option><option value="3" disabled>梨</option></select>
+  <label>受控 <input id="ctl"></label> <label>截止日期 <input type="date" id="day"></label> <label>密码 <input type="password" id="pw" value="abc123"></label>
+  <label>电话 <input id="tel" maxlength="11"></label>
+  <form onsubmit="event.preventDefault(); log('提交 ' + this.kw.value)"><input name="kw" placeholder="搜索"><button>查</button></form>
+  <div id="ed" contenteditable="true" aria-label="正文">原文</div>
+  <input id="keys" placeholder="按键">
+</section>
+<section>
+  <button onclick="alert('保存好了'); log('alert 后')">弹 alert</button>
+  <button onclick="log('confirm ' + confirm('确定删除？'))">弹 confirm</button>
+  <button onclick="dlg.showModal()">原生弹窗</button>
+  <button onclick="stage.requestFullscreen().then(() => log('全屏'), (e) => log('全屏失败'))">进入全屏</button>
+  <button onclick="document.exitFullscreen()">退出全屏</button>
+  <a href="/simple.html" target="_blank">新标签页打开</a>
+  <a href="http://localhost:1/x" target="_blank">外站新标签页</a>
+  <a href="/offsite">跳到外站</a>
+  <a href="/simple.html">普通链接</a>
+</section>
+<section id="stage">全屏区域 <button onclick="document.exitFullscreen().then(() => log('退出全屏'))">区域内退出</button></section>
+<section><div id="scroller"></div></section>
+<div style="height:1500px"></div>
+<section><button id="far" onclick="log('最底下')">最底下的按钮</button></section>
+<dialog id="dlg"><p>原生弹窗内容</p><button onclick="log('原生确定'); dlg.close()">确定</button></dialog>
+<script>
+  let n = 0;
+  window.log = (t) => { out.textContent = t; document.getElementById('n').textContent = ++n; };
+  for (let i = 1; i <= 50; i++) { const d = document.createElement('div'); d.textContent = '第 ' + i + ' 条'; scroller.append(d); }
+  // What React does: the component owns the value, and an event with an unchanged tracked value is ignored.
+  { let model = ''; const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); let tracked = '';
+    Object.defineProperty(ctl, 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { tracked = String(v); d.set.call(this, v); } });
+    ctl.addEventListener('input', () => { const now = d.get.call(ctl); if (now === tracked) return; model = now.toUpperCase(); ctl.value = model; window.model = model; }); }
+  window.keylog = []; document.getElementById('keys').addEventListener('keydown', e => keylog.push([e.key, e.code, e.keyCode, e.ctrlKey, e.shiftKey, e.isTrusted].join()));
+  window.seen = []; for (const t of ['pointerdown', 'mousedown', 'focusin', 'pointerup', 'mouseup', 'click']) document.addEventListener(t, e => { if (window.seen.length < 60) seen.push(t); }, true);
+</script>
+</body>
+</html>

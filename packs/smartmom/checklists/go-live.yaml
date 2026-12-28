@@ -1,0 +1,134 @@
+id: go-live
+title: 智能 MOM 上线检查清单
+desc: 从主数据到上线支持，逐项确认。带“自动检查”的项目会通过 MCP 只读查询系统里的实际数据。
+groups:
+  - title: 主数据
+    items:
+      - id: org
+        title: 工厂、车间、产线、工位已建好
+        how: 在“制造运营基础平台”里核对层级，和现场一致。
+        owner: 生产
+        auto: { tool: query_records, args: { entity: workstation, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: material
+        title: 物料已导入并抽查
+        how: 在“实施工具 › 数据导入”先预览再导入；抽查 20 条，编码、单位、规格与原始资料一致。
+        owner: 仓储、技术
+        auto: { tool: query_records, args: { entity: material, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: route
+        title: 工艺路线已生效，工序与现场一致
+        how: 没有生效工艺路线的产品不能下达工单。按产品逐条核对工序、产线、标准工时。
+        owner: 工艺
+        training: production#p-release
+        auto: { tool: query_records, args: { entity: route, filters: { status: active }, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: employee
+        title: 员工、班次、班组已建好
+        how: 员工编号和人事一致，班次时间和现场一致。
+        owner: 人事、生产
+        auto: { tool: query_records, args: { entity: employee, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: insp-template
+        title: 检验模板和缺陷代码已建好
+        how: 来料、首件、巡检、成品各有模板；缺陷代码名称用质检员平时的叫法。
+        owner: 质量
+        auto: { tool: query_records, args: { entity: insp_template, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: opening-stock
+        title: 期初库存与盘点一致
+        how: 切换前一天盘点后导入，差异为零或有签字说明。
+        owner: 仓储
+        auto: { tool: query_records, args: { entity: stock, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: open-orders
+        title: 在制工单已录入
+        how: 切换前一天录入在制工单和已完成数量，工序进度与现场一致。
+        owner: 计划
+        auto: { tool: query_records, args: { entity: work_order, limit: 1 }, path: total, op: ">=", value: 1 }
+  - title: 权限和流程
+    items:
+      - id: accounts
+        title: 账号、角色、数据范围
+        how: 每个角色抽一个账号登录，只能看到自己工厂、车间、产线的数据。
+        owner: 信息化
+      - id: approvals
+        title: 审批流程走通一次
+        how: 每个流程从提交到批准、驳回各走一次。
+        owner: 信息化
+      - id: policy
+        title: 组织策略已和业务部门确认
+        how: 产前准备、先检后入、关单前入库这几条要不要卡，逐条签字确认。建议先宽后严。
+        owner: 生产、质量
+  - title: 设备接入
+    items:
+      - id: datasource
+        title: 设备台账和数据源已建好
+        how: 导入集成商的交付包，或手工新建数据源。不联网的项目标为“不适用”。
+        owner: 设备
+        auto: { tool: query_records, args: { entity: equipment, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: points
+        title: 逐点核对完成，没有红色点位
+        how: 在“接入中心 › 逐点核对”确认，并生成联调验收报告，双方签字。
+        owner: 设备、集成商
+      - id: device-match
+        title: 设备状态、产量与现场一致
+        how: 连续一个班人工对比，误差不超过 2%。
+        owner: 设备
+  - title: 业务演练
+    items:
+      - id: drill-production
+        title: 工单从下达到入库走通一遍
+        how: 用真实产品做一张小数量工单，建单、下达、产前准备、投产、报工、检验、入库全部走完。
+        owner: 计划、生产
+        training: production
+        auto: { tool: query_records, args: { entity: report, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: drill-quality
+        title: 不合格品处理走通一遍
+        how: 登记一张不合格品，评审、返修、复检、关闭。
+        owner: 质量
+        auto: { tool: query_records, args: { entity: ncr, limit: 1 }, path: total, op: ">=", value: 1 }
+      - id: drill-warehouse
+        title: 收货、上架、发料、出库走通一遍
+        how: 每个仓管至少操作一遍，扫码枪和手机都试。
+        owner: 仓储
+      - id: drill-andon
+        title: 安灯能通知到人
+        how: 每种异常类型触发一次，确认该收到的人在约定时间内收到。
+        owner: 生产
+      - id: reports
+        title: 报表、看板与手工统计一致
+        how: 选一天，把产量、不良、停机和手工统计逐项对比。
+        owner: 生产、质量
+  - title: 培训
+    items:
+      - id: train-planner
+        title: 计划员会建单、下达、投产
+        how: 用本工具的“带练”，在演示库里独立完成。
+        owner: 计划
+        training: production#p-new
+      - id: train-leader
+        title: 班组长会派工、处理安灯、审日报
+        how: 上机操作考核。
+        owner: 生产
+        training: production#p-prep
+      - id: train-worker
+        title: 操作工会用工位终端和手机报工
+        how: 每人报一次良品、一次不良品。
+        owner: 生产
+      - id: train-qc
+        title: 质检员会录检验、判首件、处理不合格品
+        how: 上机操作考核。
+        owner: 质量
+  - title: 运维和应急
+    items:
+      - id: backup
+        title: 备份已开启，做过恢复演练
+        how: 在“备份与恢复”确认定时备份，做一次恢复演练，核对结果全部通过；备份再复制一份到另一台机器。
+        owner: 信息化
+      - id: hardware
+        title: 服务器、网络、打印机、扫码枪逐台测试
+        how: 按台账逐台试，记录结果。
+        owner: 信息化
+      - id: offline-plan
+        title: 停机、断网应急方案已发放
+        how: 纸质单据、补录流程发到每个班组，班组长知道找谁。
+        owner: 生产、信息化
+      - id: support
+        title: 上线首周每班有关键用户值守
+        how: 排好值守表，公布联系电话。
+        owner: 项目经理

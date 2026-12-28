@@ -1,0 +1,16 @@
+name: Feature request / 功能建议
+description: Suggest a change or a new feature / 提出改进或新功能
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / 要解决的问题
+      description: Who is doing what, and where does it get stuck today? / 谁在什么场合做什么，现在卡在哪里？
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposal / 建议的做法 }
+  - type: input
+    id: product
+    attributes: { label: Software you demonstrate / 你要演示的软件, placeholder: MES、ERP、CRM…… }

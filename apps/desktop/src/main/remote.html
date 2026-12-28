@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /><meta name="theme-color" content="#0c2a30" />
+<title>演示遥控</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#0c2a30;color:#e8f3f4;font:16px/1.65 "PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif}
+header{padding:calc(env(safe-area-inset-top) + 14px) 18px 10px;display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#8fb4b8}
+.bar{height:3px;background:#173e45}.bar i{display:block;height:100%;width:0;background:#13a8b4;transition:width .3s}
+main{flex:1;overflow:auto;padding:18px}
+h1{margin:0 0 12px;font-size:23px;line-height:1.35}
+.say{font-size:19px;line-height:1.75;margin:0 0 16px;white-space:pre-wrap}.cue{border-left:3px solid #e8912d;padding:2px 0 2px 12px;color:#ffd9a8;margin:0 0 16px}
+ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}ol button{width:100%;text-align:left;padding:12px 14px;background:#143a41;border:1px solid transparent;border-radius:10px;color:inherit;font:inherit}ol button.on{border-color:#e8912d}
+details{background:#143a41;border-radius:10px;padding:10px 14px;margin-bottom:8px}summary{cursor:pointer}details p{margin:8px 0 2px;color:#bcd6d9}
+.next{color:#8fb4b8;font-size:14px;border-top:1px solid #1d474f;padding-top:12px}
+.ans{background:#123;border-radius:12px;padding:14px;margin-bottom:16px;background:linear-gradient(120deg,#0f4b55,#1d3f6e 60%,#3b3376)}.ans b{display:block;margin-bottom:6px}
+footer{padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);background:#0a2328;display:grid;gap:10px}
+.keys{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}.keys button{height:66px;border:0;border-radius:14px;background:#1a4b54;color:#fff;font:600 18px/1 inherit;font-family:inherit}.keys .go{background:#0b8a95}.keys button:active{transform:scale(.97)}
+form{display:flex;gap:8px}input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #24545c;background:#0f3238;color:#fff;padding:0 12px;font:inherit}form button,.stop{height:44px;padding:0 16px;border:0;border-radius:10px;background:#24545c;color:#fff;font:inherit}
+.msg{min-height:20px;text-align:center;font-size:13px;color:#ffd9a8}.idle{display:grid;place-items:center;height:100%;color:#8fb4b8;text-align:center}
+.stop{background:#8e3234;font-size:14px;padding:0 12px;white-space:nowrap}.stop.back{background:#ffcb78;color:#34220b}
+</style>
+</head>
+<body>
+<header><span id="where">正在连接…</span><span id="time"></span></header><div class="bar"><i id="p"></i></div>
+<main id="m"></main>
+<footer><div class="msg" id="msg"></div>
+<div class="keys"><button data-op="prev">上一步</button><button class="go" data-op="toggle" id="go">继续</button><button data-op="next">下一步</button></div>
+<form id="f"><input id="q" maxlength="300" placeholder="替客户输入提问" enterkeyhint="send" /><button>提问</button><button type="button" class="stop" id="stop" data-op="stop" hidden>结束演示</button></form></footer>
+<script>
+const $=(i)=>document.getElementById(i),base=location.pathname.replace(/\/$/,''),PH={idle:'没有在演示',preparing:'正在准备',running:'讲解中',paused:'已暂停',waiting:'等你继续',answering:'回答提问',finished:'演示结束',error:'演示中断'};let S=null,lock=null;
+const esc=(s)=>String(s??'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function send(op,arg){try{const r=await fetch(base+'/do',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,arg})});$('msg').textContent=r.ok?'':await r.text()}catch{$('msg').textContent='连不上电脑，请检查是否在同一个网络'}}
+function draw(){const s=S,on=s&&s.step&&(s.interruption||!['idle','finished'].includes(s.phase));$('where').textContent=s?PH[s.phase]+(on?` · ${s.section}`:''):'';$('time').textContent=on?`${s.index+1}/${s.total} · 剩 ${Math.max(1,Math.round(s.remainingMs/60000))} 分钟`:'';$('p').style.width=on?((s.index+1)/s.total*100)+'%':'0';
+$('go').textContent=s&&(['running','preparing'].includes(s.phase)||(s.phase==='answering'&&!s.held))?'暂停':'继续';$('stop').hidden=!s||s.phase==='idle';
+const end=$('stop'),x=s?.interruption;
+end.dataset.arg=x?String(x.id):'';end.classList.toggle('back',!!x);
+end.textContent=x?(x.source==='voice'?'取消提问':s.phase==='answering'?'停止回答':s.phase==='finished'?'收起回答':'返回演示'):(s?.phase==='finished'?'关闭':'结束演示');
+if(!on){$('m').innerHTML=`<div class="idle">${s?PH[s.phase]:''}<br>在电脑上开始演示后，这里会显示讲解词</div>`;return}
+const t=s.step,q=s.qa;$('m').innerHTML=(q?`<div class="ans"><b>${esc(q.question)}</b>${esc(q.answer||'正在看…')}</div>`:'')+`<h1>${esc(t.title)}</h1>`+(t.cue?`<p class="cue">${esc(t.cue)}</p>`:'')+`<p class="say">${esc(t.say)}</p>`+(t.points.length?`<ol>${t.points.map((p,i)=>`<li><button data-op="point" data-arg="${i}" class="${i===s.pointIndex?'on':''}">${esc(p)}</button></li>`).join('')}</ol>`:'')+t.qa.map((x)=>`<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join('')+(s.next?`<p class="next">下一步：${esc(s.next.title)}</p>`:'')}
+document.addEventListener('click',(e)=>{const b=e.target.closest('[data-op]');if(b){navigator.vibrate?.(12);send(b.dataset.op,b.dataset.arg)}});
+$('f').addEventListener('submit',(e)=>{e.preventDefault();const v=$('q').value.trim();if(v){send('ask',v);$('q').value='';$('q').blur()}});
+let key='';const es=new EventSource(base+'/events');es.onmessage=(e)=>{S=JSON.parse(e.data);const k=JSON.stringify([S.phase,S.held,S.index,S.pointIndex,S.interruption,S.qa,S.step&&S.step.id,Math.round(S.remainingMs/60000)]);if(k!==key){key=k;const open=[...document.querySelectorAll('details')].map((d)=>d.open),top=$('m').scrollTop,same=draw.id===(S.step&&S.step.id);draw();draw.id=S.step&&S.step.id;if(same){document.querySelectorAll('details').forEach((d,i)=>d.open=open[i]);$('m').scrollTop=top}}};
+es.onerror=()=>{$('where').textContent='连接断开，正在重连…'};
+</script>
+</body>
+</html>

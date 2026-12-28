@@ -1,0 +1,43 @@
+{
+  "name": "smartpresales-desktop",
+  "productName": "SmartPresales",
+  "version": "0.5.0",
+  "private": true,
+  "description": "蜂元售前智能体",
+  "license": "AGPL-3.0-or-later",
+  "author": "HoneyMeta <dev@honeymeta.com>",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build && node --check out/main/index.js && node --check out/main/speech-worker.js && node --check out/main/embed-worker.js",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@node-rs/jieba": "^2.0.4",
+    "onnxruntime-node": "^1.31.1",
+    "sherpa-onnx-node": "^2.0.4",
+    "sqlite-vec": "^0.1.9"
+  },
+  "devDependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "@smartpresales/core": "workspace:*",
+    "@types/qrcode": "^1.5.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "6.8.11",
+    "electron-vite": "^6.0.0",
+    "element-plus": "^2.14.10",
+    "exceljs": "^4.4.0",
+    "mediabunny": "^1.66.8",
+    "playwright": "^1.66.1",
+    "qrcode": "^1.5.4",
+    "vite": "^8.4.5",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.4",
+    "yaml": "^2.9.1"
+  }
+}

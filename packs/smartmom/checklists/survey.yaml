@@ -1,0 +1,24 @@
+id: survey
+title: 实施前调研清单
+desc: 第一次到现场调研用，问清楚再报范围和计划。
+groups:
+  - title: 工厂和产品
+    items:
+      - { id: s-plant, title: 工厂、车间、产线、班次, how: 画一张从投料到入库的流程图，标出每段多少人、几班。, owner: 售前 }
+      - { id: s-products, title: 产品种类和工艺路线, how: 要三个代表产品的工艺卡：最常做的、最复杂的、最容易出问题的。, owner: 售前 }
+      - { id: s-order, title: 订单从哪里来、工单怎么下, how: 拿一张真实工单，跟着它走一遍。, owner: 售前 }
+  - title: 现在的做法
+    items:
+      - { id: s-report, title: 产量和不良怎么记录, how: 要一张昨天的日报，问清楚谁填、几点交、谁汇总。, owner: 售前 }
+      - { id: s-quality, title: 来料、首件、巡检、成品怎么检, how: 要各类检验表格，问最近一次客户投诉是怎么查的。, owner: 售前 }
+      - { id: s-stock, title: 仓库收发料和盘点, how: 账实差多少、多久盘一次、有没有条码。, owner: 售前 }
+      - { id: s-pain, title: 最想先解决的三件事, how: 分别问老板、生产主管、班组长，答案往往不一样。, owner: 售前 }
+  - title: 系统和设备
+    items:
+      - { id: s-erp, title: 现有 ERP、财务、OA, how: 版本、有没有接口、谁在维护、哪些数据以它为准。, owner: 售前、信息化 }
+      - { id: s-device, title: 设备清单和联网条件, how: 品牌、型号、控制器、有没有网口、支持什么协议、是否允许接入。, owner: 设备 }
+      - { id: s-network, title: 服务器和车间网络, how: 有没有服务器、车间有没有无线、能不能上外网。, owner: 信息化 }
+  - title: 项目
+    items:
+      - { id: s-team, title: 甲方项目经理和关键用户, how: 计划、生产、质量、仓库、设备各定一个人。, owner: 售前 }
+      - { id: s-goal, title: 上线标准和期望时间, how: 用能量出来的指标写，不写“提升效率”这类话。, owner: 售前 }

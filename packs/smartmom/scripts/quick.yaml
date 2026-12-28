@@ -1,0 +1,62 @@
+id: quick
+title: 快速版：五步认识智能 MOM
+desc: 五步讲清楚这是什么、现场什么样、单据怎么走。
+audience: 第一次了解的人
+sections:
+  - id: quick
+    title: 五步认识智能 MOM
+    enter:
+      url: /
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: q-hello
+        title: 一个入口管全厂
+        must: true
+        say: 大家好，这是智能 MOM，工厂每天要管的事都在这一套里。您看这几块，生产、质量、仓库，还有设备和财务，每块写着自己管什么。要去哪儿，点一下就到。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+          - { do: highlight, target: "[data-test=home-systems]", at: 1, optional: true }
+        check: { visible: "[data-test=home-systems]" }
+      - id: q-cockpit
+        title: 打开就能看到今天的情况
+        say: 往下拉，是今天的数。产了多少、废了多少、设备效率怎么样、用了多少电，都在这儿。这些是设备、报工和检验自己带出来的，没人专门去统计。
+        actions:
+          - { do: scroll, target: [".hm-main .kpis", "[data-test=cockpit]"], optional: true }
+          - { do: highlight, target: [".hm-main .kpis", "[data-test=cockpit]"], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=mom-domains]", "[data-test=cockpit]"], at: 2, optional: true }
+        check: { visible: "[data-test=cockpit]" }
+      - id: q-monitor
+        title: 每台设备现在在干什么
+        must: true
+        say: 再看设备。一台一张卡片，绿的在运行，黄的待机，有报警就标红。数是从机器上直接采的，您坐在办公室就知道哪台停了。
+        actions:
+          - { do: goto, url: /equipment/monitor }
+          - { do: highlight, target: ["[data-tour=mon-filter]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-tour=mon-card]"], at: 2, optional: true }
+        check: { visible: "[data-tour=mon-card]" }
+        qa:
+          - q: 我们的老设备没有接口怎么办
+            a: 可以先人工报工，设备以后再接。能联网的先接，不影响系统使用。
+      - id: q-order
+        title: 一张工单从头管到尾
+        must: true
+        say: 生产都是从工单开始的。我点开一张，做什么、做多少、哪天交、每道工序到哪儿了，全在这一页。上面这排按钮，就是它现在能办的事。往后下达、投产、送检、入库，按顺序点下去就行。
+        actions:
+          - { do: goto, url: /e/work_order }
+          - { do: highlight, target: { testid: data-tour=ent-table }, optional: true }
+          - { do: click, target: ".hm-main .el-table__body tr.el-table__row td:not(.el-table-column--selection)", at: 1 }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-actions]", at: 2, optional: true }
+        check: { visible: ".el-drawer [data-tour=ent-actions]" }
+        train:
+          task: 打开任意一张工单，看看它的产品、数量和每道工序的进度。
+          target: ".hm-main .el-table__body tr.el-table__row td:not(.el-table-column--selection)"
+          expect: { visible: ".el-drawer [data-tour=ent-actions]" }
+          hint: 点列表里任意一行，右边就会打开这张工单。
+      - id: q-end
+        title: 欢迎动手试
+        say: 大概就是这么个东西。代码是开源的，能装在您自己的服务器上；想先摸一摸，官网也可以申请试用。您想看哪块，直接问我，我点给您看。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }

@@ -1,0 +1,24 @@
+{
+  "name": "smartpresales",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Open-source AI presales & product demo agent: live browser demos with voice, subtitles and RAG Q&A.",
+  "license": "AGPL-3.0-or-later",
+  "author": "HoneyMeta <dev@honeymeta.com>",
+  "type": "module",
+  "packageManager": "pnpm@10.27.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "test": "vitest run",
+    "build": "pnpm -r run build",
+    "dist": "node tools/earlier-answers.mjs && node tools/third-party.mjs --texts apps/desktop/build/licenses.txt && pnpm --filter @smartpresales/extension build && pnpm --filter smartpresales-desktop build && pnpm --filter smartpresales-desktop dist"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.0",
+    "vitest": "^5.1.2",
+    "vue-router": "^4.6.4"
+  }
+}

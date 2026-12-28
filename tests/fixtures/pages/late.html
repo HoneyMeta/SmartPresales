@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- A single-page application that takes its time. ?mount= ms until anything is drawn, ?load= ms until the data is there (0: never),
+     ?sign= mask | busy | skeleton | spin: how it says that it is loading, ?refresh= ms between updates, each with the same sign for 400 ms,
+     ?clock=1: something changes all the time, ?outlet= ms until the empty main area gets its page -->
+<meta charset="utf-8"><title>慢页面</title>
+<link rel="stylesheet" href="/lib/element-plus.css">
+<style>
+  body { margin: 0; background: #fff; font-family: "Microsoft YaHei", sans-serif; }
+  .top { padding: 12px 20px; background: #f2f4f7; }
+  main { display: block; height: 600px; padding: 20px; box-sizing: border-box; }
+  .ant-spin-spinning { width: 40px; height: 40px; border: 3px solid #999; border-radius: 50%; }
+  .el-skeleton { height: 120px; background: #eee; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/lib/vue.js"></script>
+<script src="/lib/element-plus.js"></script>
+<script>
+const p = new URLSearchParams(location.search), num = (k, d) => Number(p.get(k) ?? d);
+const App = {
+  template: `
+    <div class="top"><b>车间看板</b> <a href="#" @click.prevent="go">报工记录</a> <span v-if="clock">{{ now }}</span></div>
+    <main><template v-if="outlet">
+      <h2>{{ title }}</h2>
+      <div :aria-busy="sign === 'busy' ? loading : undefined">
+        <el-skeleton v-if="sign === 'skeleton' && loading" animated :rows="3"></el-skeleton>
+        <div v-if="sign === 'spin' && loading"><i class="ant-spin-spinning" style="display:block"></i></div>
+        <el-table v-loading="sign === 'mask' && loading" :data="rows" empty-text="还没有生产工单"><el-table-column prop="no" label="工单号"></el-table-column></el-table>
+      </div>
+    </template></main>`,
+  data: () => ({ title: '生产工单', rows: [], loading: true, outlet: !p.has('outlet'), sign: p.get('sign') ?? 'mask', clock: p.has('clock'), now: 0 }),
+  created() {
+    if (!this.outlet) setTimeout(() => { this.outlet = true; }, num('outlet', 0));
+    this.load(num('load', 600));
+    if (p.has('refresh')) setInterval(() => { this.loading = true; setTimeout(() => { this.loading = false; }, 400); }, num('refresh', 1000));
+    if (this.clock) setInterval(() => { this.now++; }, 40);
+  },
+  methods: {
+    load(ms) { this.rows = []; this.loading = true; if (ms) setTimeout(() => { this.rows = [1, 2, 3].map((n) => ({ no: `${this.title}-${n}` })); this.loading = false; }, ms); },
+    go() { history.pushState({}, '', '/late.html?view=records'); this.title = '报工记录'; this.load(900); },
+  },
+};
+setTimeout(() => { Vue.createApp(App).use(ElementPlus).mount('#app'); }, num('mount', 0));
+/** what a person sees now: rows of the table, and whether something says "loading" */
+window.seen = () => [document.querySelectorAll('.el-table__row').length, [...document.querySelectorAll('.el-loading-mask, .el-skeleton, .ant-spin-spinning, [aria-busy=true]')].some((e) => e.checkVisibility({ opacityProperty: true }))];
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "jsx": "preserve", "moduleResolution": "Bundler", "erasableSyntaxOnly": true },
+  "include": ["src", "test"]
+}

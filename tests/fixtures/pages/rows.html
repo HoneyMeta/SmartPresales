@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- Tables, trees, lists and cards of the usual kinds, all with the same records; the first table numbers them PL, the one with
+     fixed columns SO, all others WO.
+     ?batch=2: the records of another day, ?order=desc: the same ones in another order, ?state=2: the same ones, further along.
+     window.picked says what was clicked: [where, what, number, index] -->
+<meta charset="utf-8"><title>数据行</title>
+<link rel="stylesheet" href="/lib/element-plus.css">
+<style>
+  body { margin: 0; padding: 16px 24px 80px; font-family: "Microsoft YaHei", sans-serif; font-size: 14px; }
+  h3 { margin: 28px 0 8px; font-size: 15px; }
+  table.plain, #antd table, #first table { border-collapse: collapse; width: 700px; }
+  table.plain td, table.plain th, #antd td, #antd th, #first td, #first th { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+  tr.ant-table-measure-row td { height: 0; padding: 0; border: 0; }
+  /* the way Element UI and early versions of Element Plus draw fixed columns: a second table on top, with everything else hidden */
+  #old .el-table { position: relative; width: 600px; overflow: hidden; }
+  #old .el-table__body { width: 800px; table-layout: fixed; border-collapse: collapse; }
+  #old .el-table__fixed-right { position: absolute; top: 0; right: 0; width: 160px; height: 100%; overflow: hidden; background: #fff; }
+  #old .el-table__fixed-right .el-table__body { position: absolute; right: 0; }
+  #old td { height: 36px; border-bottom: 1px solid #eee; }
+  #old td.is-hidden > * { visibility: hidden; }
+  [role=grid] [role=row] { display: flex; border-bottom: 1px solid #eee; }
+  [role=grid] [role=row] > * { width: 160px; padding: 6px 0; }
+  .cards { display: grid; grid-template-columns: repeat(3, 220px); gap: 12px; }
+  .order-card { border: 1px solid #ddd; padding: 10px; cursor: pointer; }
+  .tile { display: inline-block; padding: 12px 20px; background: #eef6f6; cursor: pointer; }
+  ul.news li { padding: 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="tile" data-tour="today-output" @click="put('tile', 'open', '', 0)"><span>今日产量</span> <b>128</b></div>
+  <ul class="actions"><li><button @click="put('actions', 'new', '', 0)">新增工单</button></li><li><button @click="put('actions', 'delete', '', 1)">删除工单</button></li></ul>
+
+  <h3>Element Plus</h3>
+  <div class="ent-card"><div class="ent-page" data-tour="ent-table">
+    <el-table id="ep" :data="plans" height="230" border style="width: 900px" highlight-current-row stripe @row-click="(r, c) => put('ep', c.label || 'select', r.no, plans.findIndex((x) => x.no === r.no))">
+      <el-table-column type="selection" width="50"></el-table-column>
+      <el-table-column prop="no" label="工单号" width="160"></el-table-column>
+      <el-table-column prop="name" label="产品"></el-table-column>
+      <el-table-column prop="qty" label="数量" width="90"></el-table-column>
+      <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag>{{ row.state }}</el-tag></template></el-table-column>
+      <el-table-column label="操作" width="220" fixed="right"><template #default="{ row, $index }">
+        <el-button link type="primary" data-testid="row-view" @click.stop="put('ep', '查看', row.no, $index)">查看</el-button>
+        <el-button link type="primary" @click.stop="put('ep', '编辑', row.no, $index)">编辑</el-button>
+        <el-button link class="more" @click.stop="put('ep', 'more', row.no, $index)"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 7h12M7 1v12" stroke="#555" stroke-width="2"></path></svg></el-button>
+      </template></el-table-column>
+    </el-table>
+  </div></div>
+
+  <h3>虚拟表格</h3>
+  <el-table-v2 id="v2" :columns="columns" :data="rows" :width="700" :height="200" :row-event-handlers="{ onClick: ({ rowData, rowIndex }) => put('v2', 'row', rowData.no, rowIndex) }"></el-table-v2>
+
+  <h3>树</h3>
+  <el-tree id="tree" :data="tree" default-expand-all :expand-on-click-node="false" @node-click="(d) => put('tree', 'node', d.no, d.i)"></el-tree>
+</div>
+
+<div id="old" data-tour="old-table"></div>
+<div id="antd"></div>
+<div id="native"></div>
+<div id="first"></div>
+<div id="grid"></div>
+<div id="list"></div>
+<div id="cards"></div>
+
+<script src="/lib/vue.js"></script>
+<script src="/lib/element-plus.js"></script>
+<script>
+const p = new URLSearchParams(location.search);
+window.picked = [];
+const put = (where, what, no, i) => { window.picked.push([where, what, no, i]); };
+const states = ['待排产', '进行中', '进行中', '已完工', '进行中', '待排产'];
+const make = (day, names) => names.map((name, i) => ({ no: `WO26${day}0${19 + i}`, name, qty: 100 + i * 20, state: p.get('state') === '2' ? '已关闭' : states[i] }));
+let rows = p.get('batch') === '2' ? make('1224', ['齿轮箱', '法兰', '齿轮箱', '泵体', '阀座', '联轴器']) : make('1223', ['电机外壳', '端盖', '电机外壳', '轴承座', '转子', '定子']);
+if (p.get('order') === 'desc') rows.reverse();
+
+Vue.createApp({
+  data: () => ({
+    rows, plans: rows.map((r) => ({ ...r, no: r.no.replace('WO', 'PL') })),
+    columns: [['no', '工单号', 180], ['name', '产品', 200], ['state', '状态', 120]].map(([k, title, width]) => ({ key: k, dataKey: k, title, width })),
+    tree: [0, 1].map((g) => ({ label: `${g + 1} 号车间`, no: `group${g}`, i: -1 - g, children: rows.slice(g * 3, g * 3 + 3).map((r, i) => ({ label: `${r.no} ${r.name}`, no: r.no, i: g * 3 + i })) })),
+  }),
+  methods: { put },
+}).use(ElementPlus).mount('#app');
+
+const head = '<tr>' + ['工单号', '产品', '状态', '操作'].map((t) => `<th>${t}</th>`).join('') + '</tr>';
+const button = '<button class="view">查看</button> <button class="edit">编辑</button>';
+const cells = (r) => `<td>${r.no}</td><td>${r.name}</td><td>${r.state}</td><td>${button}</td>`;
+const fill = (id, title, html) => { document.getElementById(id).innerHTML = `<h3>${title}</h3>${html}`; };
+/** says what was clicked, by the row that `at` finds */
+const watch = (id, at) => document.getElementById(id).addEventListener('click', (e) => {
+  const row = e.target.closest(at), no = row && /[A-Z]{2}\d+/.exec(row.textContent)?.[0];
+  if (no) put(id, e.target.closest('button')?.textContent ?? 'row', no, rows.findIndex((r) => r.no.slice(2) === no.slice(2)));
+});
+const old = (hidden) => rows.map((r) => `<tr class="el-table__row">${[r.no.replace('WO', 'SO'), r.name, r.state, button].map((c, i) => `<td class="${hidden(i) ? 'is-hidden' : ''}"><div class="cell">${c}</div></td>`).join('')}</tr>`).join('');
+fill('old', '固定列是另一张表', `<div class="el-table"><div class="el-table__body-wrapper"><table class="el-table__body"><tbody>${old((i) => i === 3)}</tbody></table></div><div class="el-table__fixed-right"><div class="el-table__fixed-body-wrapper"><table class="el-table__body"><tbody>${old((i) => i < 3)}</tbody></table></div></div></div>`);
+watch('old', 'tr');
+fill('antd', 'Ant Design', `<div class="ant-table-wrapper"><table><thead class="ant-table-thead">${head}</thead><tbody class="ant-table-tbody"><tr class="ant-table-measure-row" aria-hidden="true"><td></td><td></td><td></td><td></td></tr>${rows.map((r, i) => `<tr class="ant-table-row ant-table-row-level-0${i === 1 ? ' ant-table-row-selected' : ''}">${cells(r)}</tr>`).join('')}</tbody></table></div>`);
+watch('antd', 'tr');
+fill('native', '原生表格', `<table class="plain"><thead>${head}</thead><tbody>${rows.map((r, i) => `<tr class="${i === 1 ? 'urgent' : ''}">${cells(r)}</tr>`).join('')}</tbody></table>`);
+watch('native', 'tr');
+fill('first', '没有表头标签的表格', `<table>${head}${rows.map((r) => `<tr>${cells(r)}</tr>`).join('')}</table>`);
+watch('first', 'tr');
+fill('grid', 'role=grid', `<div role="grid"><div role="row">${['工单号', '产品', '状态', '操作'].map((t) => `<div role="columnheader">${t}</div>`).join('')}</div>${rows.map((r) => `<div role="row">${[r.no, r.name, r.state, button].map((c) => `<div role="gridcell">${c}</div>`).join('')}</div>`).join('')}</div>`);
+watch('grid', '[role=row]');
+fill('list', '列表', `<ul class="news">${rows.map((r) => `<li><span class="when">10:20</span> <span class="what">工单 ${r.no} 已下达</span></li>`).join('')}</ul>`);
+watch('list', 'li');
+fill('cards', '卡片', `<div class="cards">${rows.map((r) => `<div class="order-card"><div class="no">${r.no}</div><div>${r.name}</div>${button}</div>`).join('')}</div>`);
+watch('cards', '.order-card');
+</script>
+</body>
+</html>

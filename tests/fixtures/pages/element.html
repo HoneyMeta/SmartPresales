@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><title>生产工单 - 测试系统</title>
+<link rel="stylesheet" href="/lib/element-plus.css">
+<style>
+  body { margin: 0; font-family: "Microsoft YaHei", sans-serif; background: #f2f4f7; }
+  .side { position: fixed; left: 0; top: 0; bottom: 0; width: 190px; background: #fff; }
+  .main { margin-left: 190px; height: 100vh; overflow: auto; }
+  .bar { position: sticky; top: 0; z-index: 5; background: #fff; padding: 12px 20px; box-shadow: 0 1px 4px #0001; display: flex; gap: 10px; align-items: center; }
+  .box { background: #fff; margin: 16px 20px; padding: 18px 20px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="side">
+    <el-menu default-active="1">
+      <el-menu-item index="1">工单管理</el-menu-item>
+      <el-sub-menu index="2"><template #title>质量管理</template><el-menu-item index="2-1" @click="say('质检单')">质检单</el-menu-item><el-menu-item index="2-2">不良记录</el-menu-item></el-sub-menu>
+    </el-menu>
+  </div>
+  <div class="main" id="main">
+    <div class="bar">
+      <el-button type="primary" data-testid="new-order" @click="dialog = true">新增工单</el-button>
+      <el-button @click="drawer = true">打开抽屉</el-button>
+      <el-button type="danger" @click="ask">删除</el-button>
+      <el-button @click="info">提示</el-button>
+      <el-button :disabled="!armed" @click="say('审核')">审核</el-button>
+      <el-button @click="load">刷新</el-button>
+      <el-dropdown @command="c => say('更多:' + c)"><el-button>更多操作</el-button><template #dropdown><el-dropdown-menu><el-dropdown-item command="导出">导出</el-dropdown-item><el-dropdown-item command="打印" disabled>打印</el-dropdown-item></el-dropdown-menu></template></el-dropdown>
+      <span id="last">{{ last }}</span>
+    </div>
+    <div class="box">
+      <el-form :inline="true" :model="q">
+        <el-form-item label="工单号" prop="no"><el-input v-model="q.no" placeholder="请输入工单号" clearable></el-input></el-form-item>
+        <el-form-item label="产线" prop="line"><el-select v-model="q.line" placeholder="请选择产线" style="width: 170px" clearable><el-option v-for="l in lines" :key="l" :label="l" :value="l" :disabled="l === '停用线'"></el-option></el-select></el-form-item>
+        <el-form-item label="物料" prop="item"><el-select-v2 v-model="q.item" :options="items" placeholder="请选择物料" style="width: 190px"></el-select-v2></el-form-item>
+        <el-form-item label="班组"><el-select v-model="q.teams" multiple placeholder="请选择班组" style="width: 200px"><el-option v-for="l in ['甲班','乙班','丙班']" :key="l" :label="l" :value="l"></el-option></el-select></el-form-item>
+        <el-form-item label="计划日期"><el-date-picker v-model="q.date" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 160px"></el-date-picker></el-form-item>
+        <el-form-item label="区域"><el-cascader v-model="q.area" :options="areas" placeholder="请选择区域" style="width: 200px"></el-cascader></el-form-item>
+        <el-form-item label="数量"><el-input-number v-model="q.qty" :min="0" :max="9999"></el-input-number></el-form-item>
+        <el-form-item label="加急"><el-switch v-model="q.rush"></el-switch></el-form-item>
+        <el-form-item><el-checkbox v-model="q.mine" label="只看我的"></el-checkbox></el-form-item>
+        <el-form-item><el-radio-group v-model="q.kind"><el-radio value="a">量产</el-radio><el-radio value="b">试制</el-radio></el-radio-group></el-form-item>
+      </el-form>
+      <pre id="state">{{ JSON.stringify(q) }}</pre>
+    </div>
+    <div class="box" v-loading="loading">
+      <el-tabs v-model="tab"><el-tab-pane label="进行中" name="run">
+        <el-table :data="rows" border>
+          <el-table-column prop="no" label="工单号" width="170"></el-table-column><el-table-column prop="name" label="产品"></el-table-column><el-table-column prop="qty" label="数量" width="100"></el-table-column>
+          <el-table-column label="操作" width="190"><template #default="{ row }"><el-button link type="primary" @click="say('报工 ' + row.no)">报工</el-button><el-button link type="primary" @click="say('编辑 ' + row.no)">编辑</el-button></template></el-table-column>
+        </el-table>
+      </el-tab-pane><el-tab-pane label="已完成" name="done"><p>没有已完成的工单</p></el-tab-pane></el-tabs>
+      <el-pagination layout="prev, pager, next" :total="200" @current-change="p => say('第' + p + '页')"></el-pagination>
+    </div>
+  </div>
+  <el-dialog v-model="dialog" title="新增工单" width="560px">
+    <el-form label-width="90px"><el-form-item label="产品名称"><el-input v-model="form.name" placeholder="请输入产品名称"></el-input></el-form-item>
+      <el-form-item label="目标产线"><el-select v-model="form.line" placeholder="请选择目标产线"><el-option v-for="l in lines" :key="l" :label="l" :value="l"></el-option></el-select></el-form-item>
+      <el-form-item label="备注"><el-input v-model="form.note" type="textarea" :rows="3"></el-input></el-form-item></el-form>
+    <template #footer><el-button @click="dialog = false">取消</el-button><el-button @click="inner = true">更多</el-button><el-button type="primary" @click="save">确定</el-button></template>
+  </el-dialog>
+  <el-dialog v-model="inner" title="更多设置" width="360px" append-to-body>第二层弹窗</el-dialog>
+  <el-drawer v-model="drawer" title="工单详情" size="420px"><p>抽屉内容</p><el-button @click="say('抽屉按钮')">抽屉按钮</el-button></el-drawer>
+</div>
+<script src="/lib/vue.js"></script><script src="/lib/element-plus.js"></script><script src="/lib/element-plus-zh.js"></script>
+<script>
+const { createApp, reactive, toRefs } = Vue;
+const app = createApp({ setup() {
+  const s = reactive({ dialog: false, inner: false, drawer: false, armed: false, loading: false, tab: 'run', last: '', count: 0,
+    q: { no: '', line: '', item: '', teams: [], date: '', area: [], qty: 1, rush: false, mine: false, kind: 'a' }, form: { name: '', line: '', note: '' },
+    lines: ['一号线', '二号线', '十一号线', '十二号线', '停用线', '包装线'], items: Array.from({ length: 2000 }, (_, i) => ({ value: 'M' + i, label: '物料-' + String(i).padStart(4, '0') })),
+    areas: [{ value: 'h', label: '华东', children: [{ value: 's', label: '上海', children: [{ value: 'p', label: '浦东' }, { value: 'm', label: '闵行' }] }] }, { value: 'n', label: '华南', children: [{ value: 'z', label: '深圳' }] }],
+    rows: Array.from({ length: 40 }, (_, i) => ({ no: 'WO-' + (1001 + i), name: '电机外壳 ' + (i + 1) + ' 型', qty: 50 + i })) });
+  const say = (t) => { s.last = t; s.count++; };
+  window.app = s;
+  setTimeout(() => { s.armed = true; }, 1500);
+  return { ...toRefs(s), say,
+    save() { s.dialog = false; say('保存 ' + s.form.name + '/' + s.form.line); ElementPlus.ElMessage.success('保存成功'); },
+    ask() { ElementPlus.ElMessageBox.confirm('确定要删除这条工单吗？', '提示', { type: 'warning' }).then(() => say('已删除'), () => say('取消删除')); },
+    info() { ElementPlus.ElMessageBox.alert('今天的计划已下达', '通知'); },
+    load() { s.loading = true; setTimeout(() => { s.loading = false; say('刷新完'); s.rows = s.rows.map(r => ({ ...r })); }, 900); } };
+} });
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn }).mount('#app');
+</script>
+</body>
+</html>

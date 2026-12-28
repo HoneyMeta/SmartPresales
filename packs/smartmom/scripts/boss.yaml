@@ -1,0 +1,179 @@
+id: boss
+title: 老板版：四件最关心的事
+desc: 不讲功能清单，只看交期、现场、质量、成本，再加上 AI 和落地方式。
+audience: 老板、总经理、厂长
+sections:
+  - id: b-open
+    title: 开场
+    enter:
+      url: /
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-hello
+        title: 今天看四件事
+        must: true
+        say: 各位好，占大家几分钟，看一套管工厂的系统，叫智能 MOM。功能清单我就不念了，只看四件事：单子能不能按时交，车间现在什么情况，质量出了事查不查得清，一张工单到底花了多少钱。最后再看看 AI 能帮上什么忙。
+        cue: 开场先问一句：这四件事里，您现在最头疼的是哪一件？后面讲到那一件时多停一会儿。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }
+      - id: b-cockpit
+        title: 早上打开就能看到的一屏
+        say: 早上来了先看这一屏。今天浇了多少、加工了多少、入库多少，废品率、设备效率和用电也在。没有谁去填，设备、报工、检验的数自己汇过来的。早会直接对着它开，不用等昨天的日报。
+        actions:
+          - { do: scroll, target: [".hm-main .kpis", "[data-test=cockpit]"], optional: true }
+          - { do: highlight, target: [".hm-main .kpis", "[data-test=cockpit]"], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=mom-domains]", "[data-test=cockpit]"], at: 2, optional: true }
+        check: { visible: "[data-test=cockpit]" }
+        qa:
+          - q: 首页显示的指标能不能按我们的习惯改
+            a: 可以。右上角的“布局”能调整显示哪些卡片和顺序，自己做的报表也能钉到工作台上。
+  - id: b-delivery
+    title: 第一件事：订单能不能按时交
+    enter:
+      url: /production/gantt
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-gantt
+        title: 排产看得见冲突
+        must: true
+        say: 先说交期。这张是排产图，一行是一道工序，色块就是它占的时间。排的时候它会看班次和停机，也看料齐不齐、人会不会干、模具有没有空。哪儿撞上了，就在哪儿标出来。缺料，或者机器那天正好要保养，没开工您就知道了，不用等到交货那天才发现。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /production/gantt }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: [".hm-main .gantt", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=gantt-constraints]", "[data-test=gantt-resched]", { testid: data-tour=page-head }], at: 2, optional: true }
+          - { do: highlight, target: [".hm-main .gantt", { testid: data-tour=page-head }], at: 3, optional: true }
+        check: { visible: [".hm-main .gantt", "[data-test=gantt-resched]"] }
+        qa:
+          - q: 插单怎么处理
+            a: 改工单的优先级再重新排产，系统会按新的优先级排一遍，并提示对其他工单和交期的影响。也可以先做假设分析，看清楚再决定。
+  - id: b-floor
+    title: 第二件事：现场现在怎么样
+    enter:
+      url: /equipment/monitor
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-monitor
+        title: 不用打电话问现场
+        must: true
+        say: 第二件，车间现在什么情况。一台设备一张卡片，绿的在运行，黄的待机，有报警就标红。数从机床和控制器里直接采，几秒钟刷一次。哪台停了，您在办公室就看见了，省得打电话问。
+        actions:
+          - { do: goto, url: /equipment/monitor }
+          - { do: highlight, target: ["[data-tour=mon-filter]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: "[data-tour=mon-card]", at: 2, optional: true }
+        check: { visible: "[data-tour=mon-card]" }
+      - id: b-oee
+        title: 设备到底用足了没有
+        say: 机器买回来有没有用足，看 OEE 这个数，也就是设备综合效率。它把亏掉的部分拆成三块：停机、速度慢、做出了不良。亏在停机就抓维修，慢了抓节拍，不良多就去找质量。
+        actions:
+          - { do: goto, url: /equipment/oee }
+          - { do: highlight, target: [{ testid: data-tour=kpis }, { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: [{ testid: data-tour=oee-chart }, { testid: data-tour=page-head }], at: 1, optional: true }
+        check: { text: 平均 OEE }
+        qa:
+          - q: OEE是怎么算出来的
+            a: OEE 等于可用率乘性能率乘质量率。运行、停机状态来自设备采集，产量和不良来自报工和检验，不需要人工填表。
+  - id: b-quality
+    title: 第三件事：质量能不能查清楚
+    enter:
+      url: /trace
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-trace
+        title: 一个零件码，查出全过程
+        must: true
+        say: 第三件，质量出了事能不能查清。我现在输一个零件码进去。哪张工单做的，过了哪几道工序、哪台设备，检验是什么结果，按时间一条一条排着。反过来也行，输炉次号，能查出这一炉做了哪些件，去了哪儿。客户真来投诉，只处理受影响的那一批，不用整批召回。
+        actions:
+          - { do: goto, url: /trace }
+          - { do: fetch, url: "/api/e/part?size=1&page=1&f_status=fg", save: { sn: items.0.sn } }
+          - { do: type, target: ".hm-main input", text: "{sn}", clear: true, at: 1 }
+          - { do: click, target: { role: button, name: 查零件 }, at: 1 }
+          - { do: highlight, target: ".hm-main .el-descriptions", optional: true }
+          - { do: highlight, target: ".hm-main .el-timeline", at: 2, optional: true }
+          - { do: highlight, target: { role: button, name: 查炉次 }, at: 3, optional: true }
+        check: { visible: ".hm-main .el-timeline" }
+        train:
+          task: 有客户反馈零件“{sn}”有问题。查一查它走过哪些工序。
+          target: ".hm-main input"
+          expect: { visible: { text: "{sn}", within: { css: ".hm-main .el-descriptions" } } }
+          hint: 把上面输入框里的零件码换成这一个，再点“查零件”。
+        qa:
+          - q: 客户投诉怎么查是哪一批出的问题
+            a: 用零件码或者批次号在质量追溯里查，能看到它的工单、设备、检验记录；再从批次或炉次反查同一批的其他零件和去向，把范围圈出来，需要的话直接冻结在库的部分。
+      - id: b-ncr
+        title: 每个不良都有结论
+        say: 检验没过的都登在这张表里，挨个评审：返修、报废，还是让步接收，每件都得有个结论，也得有人负责。来源写着“自动”的，是检测设备自己报上来的，没人手工录。
+        actions:
+          - { do: goto, url: /e/ncr }
+          - { do: highlight, target: ["[data-test=ncr-table]", { testid: data-tour=ent-table }], at: 1, optional: true }
+        check: { visible: ["[data-test=ncr-table]", { testid: data-tour=ent-table }, { testid: data-tour=page-head }] }
+  - id: b-cost
+    title: 第四件事：每张工单花了多少钱
+    enter:
+      url: /finance/cost
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-costing
+        title: 料、工、费自动归集
+        must: true
+        say: 第四件，一张工单花了多少钱。料、人工、机器，加上能耗和制造费用，系统按工单归好，跟标准成本一比，差在哪儿就看见了。领料、报工、用电本来就在这套系统里，成本是顺带算出来的。凭证能导给金蝶、用友，总账还在您现在的财务软件里做。
+        actions:
+          - { do: goto, url: /finance/cost }
+          - { do: highlight, target: ["[data-tour=cost-tabs]", { testid: data-tour=page-head }], at: 0, optional: true }
+        check: { visible: ["[data-tour=cost-tabs]", { testid: data-tour=page-head }] }
+        qa:
+          - q: 能不能跟财务软件对上账
+            a: 系统按业务生成凭证，可以导出给金蝶、用友这类财务软件，总账仍在财务软件里做。科目怎么对应，在科目映射里配置。
+  - id: b-ai
+    title: AI 能省掉哪些事
+    enter:
+      url: /system/ai
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-ai-switch
+        title: 花多少钱，心里有数
+        say: 再说 AI。查数可以直接问一句话，开单可以让它先写好。不过我们定了两条规矩。头一条，花钱得看得见，每个功能一个开关，出厂全是关着的。每天能调用多少次有上限，用了多少这儿都有数。
+        actions:
+          - { do: goto, url: /system/ai }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=ai-kind-demand]", "[data-test=ai-global]", "[data-test=ai-settings]"], at: 3, optional: true }
+          - { do: highlight, target: ["[data-test=ai-usage]", "[data-test=ai-budget-calls]", "[data-test=ai-settings]"], at: 4, optional: true }
+        check: { visible: ["[data-test=ai-settings]", "[data-test=ai-global]"] }
+      - id: b-ai-approve
+        title: 拍板的永远是人
+        must: true
+        say: 第二条，拍板的还得是人。AI 动不了数据。它要改什么，先写张草稿，改哪几条列在上面，有权限的人在这儿点了确认才算数。谁让它干了什么，审计日志里查得到。
+        actions:
+          - { do: goto, url: /approvals }
+          - { do: highlight, target: [".hm-main [data-test^=approval-]", { testid: data-tour=page-head }, ".hm-main .page-head"], at: 2, optional: true }
+        check: { url: /approvals }
+  - id: b-land
+    title: 怎么落地
+    enter:
+      url: /impl/packs
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: b-packs
+        title: 不从零开始配
+        say: 最后说说怎么落地。好多厂怕上系统，是怕从头配起。我们按行业打好了模板，常用的工序、缺陷代码、检验模板、报表都在里面。应用之前先给您看会加哪些东西，您点了头才加，原来的数据不会被盖掉。
+        actions:
+          - { do: goto, url: /impl/packs }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=pack-foundry]", "[data-test=impl-packs]"], at: 2, optional: true }
+          - { do: highlight, target: ["[data-test^=pack-preview-]", "[data-test=pack-open-preview]"], at: 3, optional: true }
+        check: { visible: "[data-test=impl-packs]" }
+        qa:
+          - q: 我们行业没有模板怎么办
+            a: 先用通用功能，再用自定义字段、表单、审批、报表这些配置工具补齐，也可以把配好的内容存成本企业自己的模板。
+      - id: b-end
+        title: 回顾
+        must: true
+        say: 今天就看这些。交期、现场、质量、成本，四件事都有地方查。系统装在您自己的服务器上，数据也在您手里。您最惦记哪一件，咱们现在就点开细看。
+        cue: 讲完停下来，等客户先开口。记下他问的第一个问题，那通常是他真正在意的。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }

@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>重写页面</title></head>
+<body style="background:#fff"><h1>原来的内容</h1><button id="r" onclick="swap()">换掉 body</button><button onclick="wipe()">清空 html</button><button onclick="rewrite()">重新写入</button>
+<script>
+function swap() { const b = document.createElement('body'); b.style.background = '#fff'; b.innerHTML = '<h1>新的内容</h1><button onclick="this.textContent=\'新按钮点过\'">新按钮</button><button onclick="wipe()">清空 html</button>'; document.body.replaceWith(b); }
+function wipe() { for (const e of [...document.documentElement.children]) if (e !== document.head) e.remove(); const b = document.createElement('body'); b.innerHTML = '<h1>清空后的内容</h1><button onclick="rewrite()">重新写入</button>'; document.documentElement.append(b); }
+function rewrite() { document.open(); document.write('<!doctype html><title>写入</title><body style="background:#fff"><h1>写入的内容</h1><button onclick="this.textContent=\'写入后点过\'">写入的按钮</button>'); document.close(); }
+</script></body></html>

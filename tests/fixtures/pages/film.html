@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- What a recording must show completely: a red frame along the edges of the page, a button in the lower right corner, and something
+     that moves all the time. The page writes down where it was clicked. -->
+<meta charset="utf-8"><title>取景框</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "Microsoft YaHei", sans-serif; }
+  h1 { margin: 60px 0 0 60px; font-size: 28px; }
+  p { margin: 12px 60px; font-size: 14px; color: #606266; }
+  #edge { position: fixed; inset: 0; border: 16px solid #d01c1c; pointer-events: none; }
+  #corner { position: fixed; right: 60px; bottom: 60px; width: 120px; height: 40px; border: 0; background: #2b6cb0; color: #fff; font-size: 14px; }
+  #ball { position: fixed; top: 160px; left: 60px; width: 60px; height: 60px; background: #2f855a; animation: go 1s linear infinite; }
+  @keyframes go { to { transform: translateX(500px); } }
+</style>
+</head>
+<body>
+<h1>生产工单 WO-1001</h1>
+<p>电机外壳 1 型，计划数量 200，完工 128</p>
+<div id="ball"></div>
+<button id="corner">报工</button>
+<div id="edge"></div>
+<script>
+window.clicks = [];
+addEventListener('click', (e) => { window.clicks.push([e.target.id, e.isTrusted]); }, true);
+</script>
+</body>
+</html>

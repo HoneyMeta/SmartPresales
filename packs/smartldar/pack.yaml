@@ -1,0 +1,38 @@
+id: smartldar
+name: 蜂元智能LDAR
+version: 1.0.0
+desc: 开源的泄漏检测与修复（LDAR）系统，管理密封点建档、检测、维修、质控、核算和报告。
+vendor: 蜂元科技（郑州）有限责任公司
+license: AGPL-3.0-or-later
+baseUrl: http://localhost:18650
+login:
+  check:
+    visible: "[data-test=top-bar]"
+  url: /login
+  user: input[autocomplete=username]
+  password: input[autocomplete=current-password]
+  submit: button.go
+  defaultUser: demo-manager
+  note: 先在服务器上运行 smartldar seed-demo 灌入演示数据。demo-manager 等演示账号的密码，是运行这条命令时设置的 SMARTLDAR_ADMIN_PASSWORD。
+pronunciations:
+  - { from: LDAR, to: L D A R }
+  - { from: VOCs, to: V O C S }
+  - { from: HJ 1230, to: H J 幺二三零 }
+  - { from: GB 31570, to: 国标三幺五七零 }
+  - { from: GB 37822, to: 国标三七八二二 }
+  - { from: EXPEC 3100, to: EXPEC 三幺零零 }
+  - { from: THB8021, to: T H B 八零二幺 }
+  - { from: MCP, to: M C P }
+  - { from: PDF, to: P D F }
+terms: [智能LDAR, SmartLDAR, 泄漏检测与修复, 密封点, 受控密封点, 群组, 标点, 装置, 泄漏认定浓度, 检测频次, 驻留时间, 环境本底, 零点, 示值误差, 漂移检查, 首次维修, 实质性维修, 复测, 延迟修复, 不可达, 豁免, 免检点, 作废, 合规自查, 相关方程法, 平均排放系数法, 中点法, 排放核算, 环境保护税, 污染当量, 附录B台账, 年度LDAR报告, 资质章, 标准包, 地方标准, 模板包, 委托企业, 企业门户, 哈希链, 审计日志, 变更集, 数字员工, 任务包, 响应因子, 标气]
+synonyms:
+  - [密封点, 组件, 动静密封点]
+  - [泄漏认定浓度, 泄漏标准, 泄漏限值]
+  - [复测, 复检]
+  - [延迟修复, 延期修复, 停工再修]
+  - [检测机构, 第三方, 第三方检测公司]
+  - [仪器, 检测仪, FID]
+  - [环境本底, 本底值, 背景值]
+  - [排放核算, 排放量核算, 排放量计算]
+  - [年报, 年度报告, 年度LDAR报告]
+  - [手机端, App, 移动端]

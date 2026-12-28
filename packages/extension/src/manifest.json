@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "SmartPresales 演示助手",
+  "description": "配合蜂元售前智能体，在您的 Chrome 里按脚本演示软件：操作页面、显示字幕和重点。只连接本机的客户端。",
+  "version": "0.0.0",
+  "minimum_chrome_version": "125",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsGCHNpI0oL27hvQ4cG+56IoPJIswkrNfw95uaM+44dAnbmwrjvXgQ4ECcajRWE/RagiwJp0ZYdUe87eVWxHqcnebQC5htdabcX6NN+wLwifhHXzGh70j0ehWSoOFsRYC26KQBrUvkpXHN//43dAPwWKjT/YYG2TK9eVkfAAew+G5dtlsavQtJY8pJtOviprJjPbi5+JmV+FmDzjiq2L4vA/khUDGxMNwuKERxfqw3at1vYHrLTkSsBx8W0ViZvA0IkcKVJfwyg80fVkNX/0r09WhVgMr2ct6A0F/RPOg+wQmlwNMXI8nvI983/cQWgOvFaFX3B8pVj2p1fbkEvqgEwIDAQAB",
+  "permissions": ["tabs", "tabGroups", "scripting", "debugger", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "web_accessible_resources": [{ "resources": ["anchor.html"], "matches": ["<all_urls>"] }],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "SmartPresales 演示助手" },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

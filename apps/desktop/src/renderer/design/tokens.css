@@ -1,0 +1,83 @@
+/* Design tokens (--sp-*). Pages use these, never literal colours; Element Plus is themed from them at the end.
+   Light work surfaces, and one dark "stage" set for the live console, which is read at arm's length in a dim meeting room. */
+:root {
+  --sp-canvas: #f2f5f5;
+  --sp-surface: #ffffff;
+  --sp-surface-2: #f6f9f8;
+  --sp-surface-3: #eaf1f0;
+  --sp-border: #dce5e4;
+  --sp-border-strong: #c5d2d7;
+  --sp-hairline: #edf2f4;
+
+  --sp-text: #142e31;
+  --sp-text-2: #3e5359;
+  --sp-text-3: #5b7073;
+
+  --sp-primary: #076e68;
+  --sp-primary-hover: #0b8279;
+  --sp-primary-press: #00574e;
+  --sp-primary-soft: #e4f3ef;
+  --sp-cyan: #23ae9c;
+  --sp-amber: #e8912d;
+  --sp-amber-soft: #fdf1e2;
+  --sp-ai: linear-gradient(120deg, #154e51, #176260);
+
+  --sp-ok: #138a5b;
+  --sp-ok-soft: #e4f5ed;
+  --sp-ok-ink: #0c6b46;
+  --sp-warn: #b7650b;
+  --sp-warn-soft: #fdf0dc;
+  --sp-warn-ink: #8f4c06;
+  --sp-bad: #d0342c;
+  --sp-bad-soft: #fde8e6;
+  --sp-bad-ink: #a8231d;
+  --sp-off: #8a979c;
+
+  /* stage */
+  --sp-stage: #0c2a30;
+  --sp-stage-2: #123940;
+  --sp-stage-3: #1a4b54;
+  --sp-stage-line: rgba(255, 255, 255, 0.1);
+  --sp-stage-text: #eef7f8;
+  --sp-stage-text-2: #a5c4c8;
+  --sp-stage-text-3: #7ea2a7;
+
+  --sp-font: 'HarmonyOS Sans SC', 'MiSans', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --sp-num: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', var(--sp-font);
+  --sp-mono: 'Cascadia Mono', 'JetBrains Mono', Consolas, 'Microsoft YaHei', monospace;
+
+  --sp-r-sm: 6px;
+  --sp-r-md: 8px;
+  --sp-r-lg: 14px;
+  --sp-e1: 0 1px 2px rgba(16, 44, 52, 0.05), 0 1px 1px rgba(16, 44, 52, 0.03);
+  --sp-e2: 0 6px 18px rgba(16, 44, 52, 0.08), 0 1px 3px rgba(16, 44, 52, 0.05);
+  --sp-e3: 0 18px 44px rgba(16, 44, 52, 0.2), 0 2px 6px rgba(16, 44, 52, 0.08);
+  --sp-focus: 0 0 0 3px rgba(0, 110, 120, 0.22);
+  --sp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Doubled selector: the bundler may put this sheet before Element Plus's own :root defaults. */
+:root:root {
+  --el-color-primary: #076e68;
+  --el-color-primary-light-3: #38978c;
+  --el-color-primary-light-5: #79b6af;
+  --el-color-primary-light-7: #aed6cd;
+  --el-color-primary-light-8: #cae5df;
+  --el-color-primary-light-9: #e7f4f1;
+  --el-color-primary-dark-2: #00574e;
+  --el-color-success: #138a5b;
+  --el-color-warning: #b7650b;
+  --el-color-danger: #d0342c;
+  --el-color-error: #d0342c;
+  --el-text-color-primary: var(--sp-text);
+  --el-text-color-regular: var(--sp-text-2);
+  --el-text-color-secondary: var(--sp-text-3);
+  --el-text-color-placeholder: #93a3a8;
+  --el-border-color: var(--sp-border);
+  --el-border-color-light: var(--sp-border);
+  --el-border-color-lighter: var(--sp-hairline);
+  --el-fill-color-light: var(--sp-surface-2);
+  --el-border-radius-base: 8px;
+  --el-font-family: var(--sp-font);
+  --el-box-shadow-light: var(--sp-e2);
+}

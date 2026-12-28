@@ -1,0 +1,31 @@
+# 蜂元智能LDAR 里能打开给客户看的页面。客户提问时，助手从这里挑相关的页面打开，边操作边讲。
+# 只放打开以后不会改动数据的页面。
+- { url: "/", title: "工作台", desc: "本期检测进度、泄漏率、待修复数量、排放量和待办" }
+- { url: "/e/enterprise", title: "企业", where: "台账与标点", desc: "受检企业的基本信息、排污许可和联系人" }
+- { url: "/e/unit", title: "装置", where: "台账与标点", desc: "工艺装置，执行标准和核算行业按装置设置" }
+- { url: "/e/area", title: "区域", where: "台账与标点", desc: "装置内的区域划分" }
+- { url: "/e/material", title: "物料", where: "台账与标点", desc: "物料和它的介质状态，决定泄漏认定浓度" }
+- { url: "/e/equipment", title: "设备", where: "台账与标点", desc: "泵、压缩机、换热器等设备" }
+- { url: "/groups", title: "群组与标点", where: "台账与标点", desc: "按群组拍照，在照片上标出每个密封点" }
+- { url: "/e/point", title: "密封点", where: "台账与标点", desc: "全部受控密封点，哪些不可达、不可达的原因和证据、豁免认定都登记在这里" }
+- { url: "/e/point_change", title: "密封点变更", where: "台账与标点", desc: "密封点新增、拆除和属性变更的记录" }
+- { url: "/plans", title: "检测计划", where: "检测", desc: "按周期下达检测计划，分派到群组和检测员" }
+- { url: "/e/detect_task", title: "检测任务", where: "检测", desc: "检测计划下按群组分派的任务和进度" }
+- { url: "/e/detection", title: "检测记录", where: "检测", desc: "现场检测记录，读数、环境本底、仪器和检测人，按点、按次留存" }
+- { url: "/repairs", title: "维修任务", where: "维修", desc: "发现泄漏就生成维修任务，按修复时限跟踪到复测合格，延迟修复审批" }
+- { url: "/qc", title: "仪器检查与本底", where: "质控", desc: "检测前的仪器检查、漂移核查和环境本底" }
+- { url: "/e/instrument", title: "检测仪器", where: "质控", desc: "检测仪器台账和检定有效期" }
+- { url: "/e/calibration_gas", title: "校准气体", where: "质控", desc: "标准气钢瓶、浓度和有效期" }
+- { url: "/e/response_factor", title: "响应因子", where: "质控", desc: "各物料对仪器的响应因子" }
+- { url: "/e/instrument_check", title: "仪器检查记录", where: "质控", desc: "零点、示值误差和漂移核查记录" }
+- { url: "/selfcheck", title: "合规自查", where: "核算与报告", desc: "按明示规则检查检测数据是否完整、可信，超期没修" }
+- { url: "/emission", title: "排放核算", where: "核算与报告", desc: "用相关方程法和平均排放系数法核算年度排放量" }
+- { url: "/e/emission_run", title: "核算记录", where: "核算与报告", desc: "每次排放核算的结果，留档可追溯" }
+- { url: "/reports", title: "报告与导出", where: "核算与报告", desc: "检测报告、年度 LDAR 报告、台账和记录导出" }
+- { url: "/ai/drafts", title: "AI 待批", where: "AI", desc: "AI 提交的草稿，逐条审批后才生效" }
+- { url: "/ai/workers", title: "数字员工", where: "AI", desc: "各岗位的 AI 助手和它们的工作量" }
+- { url: "/ai/kb", title: "法规知识库", where: "AI", desc: "国家和地方 LDAR 标准条文，可检索、可引用" }
+- { url: "/admin/users", title: "账号与角色", where: "系统", desc: "账号、角色、数据范围和手机终端" }
+- { url: "/admin/audit", title: "审计日志", where: "系统", desc: "所有写操作的哈希链日志，可以校验" }
+- { url: "/packs", title: "标准与模板包", where: "系统", desc: "叠加在国家标准之上的地方标准和行业模板" }
+- { url: "/admin/templates", title: "报告模板", where: "系统", desc: "检测报告、维修工单等 Word 模板" }

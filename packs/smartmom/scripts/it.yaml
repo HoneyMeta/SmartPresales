@@ -1,0 +1,190 @@
+id: it
+title: IT 版：架构、集成、权限和运维
+desc: 怎么扩展、怎么接设备和 ERP、权限和审计、部署备份、AI 怎么管。
+audience: IT、信息化负责人
+sections:
+  - id: i-model
+    title: 一份定义，生成一整套
+    enter:
+      url: /
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-hello
+        title: 开场
+        must: true
+        say: 各位好，这一场专门给管信息化的同事讲。业务我点到为止，主要看六件事：怎么扩展，设备怎么接，跟 ERP 怎么对，权限和审计怎么管，部署和备份怎么做，还有 AI 怎么管住。系统是开源的，代码就在 GitHub 上，我今天说的每一句，您回去都能自己验。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }
+      - id: i-onto
+        title: 页面是生成的
+        must: true
+        say: 先说扩展。底下有一份定义，写着工单、物料、设备这些东西有哪些字段、跟谁有关系、有哪些状态、能做哪些动作。表结构、接口、页面、权限点，还有 AI 能用的工具，都照着它生成。就说这个工单页，工具栏、筛选、列，没有一个是单独写的。
+        actions:
+          - { do: goto, url: /e/work_order }
+          - { do: highlight, target: { testid: data-tour=ent-table }, at: 1, optional: true }
+          - { do: highlight, target: { testid: data-tour=ent-toolbar }, at: 3, optional: true }
+          - { do: highlight, target: { testid: data-tour=ent-filters }, at: 3, optional: true }
+          - { do: highlight, target: { testid: data-tour=ent-table }, at: 3, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+        qa:
+          - q: 技术栈是什么
+            a: 后端是 Python，前端是 Vue 3，数据库支持 SQLite 和 PostgreSQL，时序数据在有 TimescaleDB 扩展时会自动启用。
+      - id: i-fields
+        title: 加字段不用发版
+        must: true
+        say: 业务说要加个字段，不用排期。在这儿选单据，点“新字段”，选个类型，保存，完事。列表、表单里马上就有了，导入导出、接口、报表设计器也跟着有。字段存在扩展列里，以后升级不会打架。表单布局、审批流程、打印模板，也是这么改。
+        actions:
+          - { do: goto, url: /impl/fields }
+          - { do: highlight, target: ["[data-test=cf-entity]", "[data-test=impl-fields]"], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=cf-new]", "[data-test=impl-fields]"], at: 1, optional: true }
+        check: { visible: ["[data-test=impl-fields]", "[data-test=cf-entity]"] }
+      - id: i-state
+        title: 状态机看得见
+        say: 一张单子有哪些状态，哪个状态能干什么，都写在这张表里。页面上的按钮、接口、AI，判断的时候看的是同一张。所以不会有页面上点不了，绕过去调接口反倒能改的事。
+        actions:
+          - { do: goto, url: /config/lifecycles }
+          - { do: highlight, target: ["[data-test=lifecycle-table]", "[data-test=lifecycles]"], at: 0, optional: true }
+        check: { visible: ["[data-test=lifecycle-table]", "[data-test=lifecycles]"] }
+  - id: i-connect
+    title: 接设备
+    enter:
+      url: /onboard
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-onboard
+        title: 不用另买采集网关
+        must: true
+        say: 第二件，接设备。采集是自带的，不用另外买网关软件，MQTT、Sparkplug B、OPC UA、Modbus TCP 都认，也能走 HTTP 推送和中间库。集成商交一个压缩包，里面是点表和平面图，有三维模型也能放。导入前先校验一遍，哪些点有毛病它会说，您确认了才写进去。
+        actions:
+          - { do: goto, url: /onboard }
+          - { do: highlight, target: [{ testid: data-tour=page-head }, ".hm-main .page-head"], at: 0, optional: true }
+        check: { text: 接入中心 }
+        qa:
+          - q: 设备是老PLC能不能接
+            a: 支持 Modbus TCP 和 OPC UA 的可以直接接；只有串口或私有协议的，需要加一个协议转换网关，把数据转成 MQTT、Modbus TCP 或者 HTTP 推送。
+          - q: 断网了数据会不会丢
+            a: 数据库连不上时，采到的值先缓存在本地，恢复后按原来的顺序补写，重复的会去掉。
+      - id: i-check
+        title: 逐点核对
+        say: 点接进来，最磨人的是核对。这儿按实际收到的数给每个点标颜色，绿的正常，橙的超范围，红的没收到。核完自动出一份联调验收报告，跟集成商当面签字，省得日后扯皮。
+        actions:
+          - { do: goto, url: /onboard/check }
+          - { do: highlight, target: { testid: data-tour=check-filters }, at: 0, optional: true }
+          - { do: highlight, target: "[data-test=chip-green]", at: 1, optional: true }
+          - { do: highlight, target: "[data-test=chip-orange]", at: 1, optional: true }
+          - { do: highlight, target: "[data-test=chip-red]", at: 1, optional: true }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 2, optional: true }
+        check: { url: /onboard }
+  - id: i-integrate
+    title: 接 ERP 和其他系统
+    enter:
+      url: /open/apis
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-api
+        title: 接口目录
+        must: true
+        say: 第三件，集成。这是接口门户，每张单据的增删改查和动作都有标准接口。参数在页面上就能填，点一下试调，返回什么马上看见。您自己加的字段，接口里也会跟着出来。外面的系统拿密钥来调，密钥能管住它能干什么、能看哪些数据、用到哪天、从哪个地址来。
+        actions:
+          - { do: goto, url: /open/apis }
+          - { do: highlight, target: ["[data-test=api-table]", "[data-test=open-portal]"], at: 1, optional: true }
+          - { do: click, target: { role: tab, name: 调试台 }, at: 2, timeout: 4000, optional: true }
+          - { do: highlight, target: ["[data-test=dbg-send]", "[data-test=open-portal]"], optional: true }
+        check: { visible: ["[data-test=api-table]", "[data-test=open-portal]"] }
+      - id: i-int
+        title: 集成出了问题查得到
+        say: 跟 ERP 对接，最怕单子没过去，两边还都不知道。这儿能看到每个集成作业最近跑得怎么样，成了几条，败了几条。没过去的自动重试，再不行就转给人。每条消息发了什么、回了什么都留着，是哪条、为什么，查得出来。
+        actions:
+          - { do: goto, url: /int }
+          - { do: highlight, target: ["[data-test=int-jobs]", "[data-test=integration-center]"], at: 1, optional: true }
+        check: { visible: ["[data-test=integration-center]", { testid: data-tour=page-head }] }
+        qa:
+          - q: 主数据以哪边为准
+            a: 可以选。有内置 ERP 模式和外部 ERP 模式，外部模式下物料、订单以 ERP 为准，生产执行数据以 MOM 为准，映射关系在对象映射里配。
+  - id: i-security
+    title: 权限和审计
+    enter:
+      url: /system/roles
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-roles
+        title: 权限到按钮，数据到产线
+        must: true
+        say: 第四件，权限。每张单据的查看、新建、修改、删除各是一个权限点，再加上它自己的动作，比如工单的下达和投产。能看哪儿也管得住，工厂、车间、产线，分三级。账号能接你们的统一认证，走标准的 OIDC 协议。
+        actions:
+          - { do: goto, url: /system/roles }
+          - { do: highlight, target: ["[data-test=admin-roles]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: [{ role: tab, name: 用户的角色和数据范围 }, "[data-test=admin-roles]"], at: 2, optional: true }
+        check: { visible: ["[data-test=admin-roles]", { testid: data-tour=page-head }] }
+      - id: i-audit
+        title: 审计日志改不了
+        must: true
+        say: 谁在什么时候改了什么，改前改后各是什么，从页面、接口、AI 还是采集来的，这儿都有。日志只能往后加，前后用哈希串成一条链，有人动过哪一条，点一下“核对”就露馅。做体系审核的时候，直接翻这一页。
+        actions:
+          - { do: goto, url: /system/audit }
+          - { do: highlight, target: ["[data-test=admin-audit]", { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=audit-verify]", { testid: data-tour=page-head }], at: 1, optional: true }
+        check: { url: /system/audit }
+  - id: i-ops
+    title: 部署、备份、升级
+    enter:
+      url: /system/backups
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-deploy
+        title: 一个进程，一个数据库
+        must: true
+        say: 第五件，部署运维。整套就是一个服务进程加一个数据库，Docker 能起，Linux、Windows 服务器上直接装也行。正式用建议配 PostgreSQL。数据库和附件每天定时备份，还能做恢复演练：把备份恢复到一个临时的地方，自动跟原库对一遍。备份没演练过，真出事的时候心里没底。
+        actions:
+          - { do: goto, url: /system/backups }
+          - { do: highlight, target: [{ testid: data-tour=page-head }, ".hm-main .page-head"], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=admin-backups] table", { testid: data-tour=page-head }], at: 3, optional: true }
+          - { do: highlight, target: ["[data-test^=backup-drill-]", { testid: data-tour=page-head }], at: 3, optional: true }
+        check: { url: /system/backups }
+        qa:
+          - q: 升级会不会把我们改的东西冲掉
+            a: 配置类的改动存在数据库里，升级只执行版本化的迁移，不会覆盖；升级前可以先演练，只列出会做哪些改动。如果改了源代码，需要自己合并。
+          - q: 服务器要什么配置
+            a: 这要看设备点数和用户数，需要先了解规模再给建议，我先记下来。
+      - id: i-health
+        title: 系统自己体检
+        say: 平时好不好，看这个健康检查。数据库、采集、备份、后台任务，什么状态、归谁管都列着，有异常会提醒。
+        actions:
+          - { do: goto, url: /system/health }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=system-health] table", "[data-test=system-health]"], at: 1, optional: true }
+        check: { url: /system/health }
+  - id: i-ai
+    title: AI 怎么管
+    enter:
+      url: /system/ai
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: i-ai
+        title: 模型自己选，用量有上限
+        must: true
+        say: 第六件，AI。用哪家模型您说了算，只要接口兼容 OpenAI 就行，云上的、内网自己部署的都可以。不配模型，别的功能照样用。每个功能单独开关，出厂全关。每天的次数和用量有上限，到顶就停，今天用了多少这儿看得到。
+        actions:
+          - { do: goto, url: /system/ai }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=ai-kind-demand]", "[data-test=ai-global]", "[data-test=ai-settings]"], at: 3, optional: true }
+          - { do: highlight, target: ["[data-test=ai-usage]", "[data-test=ai-settings]"], at: 4, optional: true }
+        check: { visible: ["[data-test=ai-settings]", "[data-test=ai-global]"] }
+      - id: i-mcp
+        title: 你们自己的 AI 也能接
+        say: 公司要是已经有自己的 AI 工具，走 MCP 就能接进来，查工单、产量、质量和设备数据。每个密钥有自己的权限和数据范围，默认只能读。要写也只能起个草稿，进审批中心，人批了才执行。每次调用都记审计，还按密钥限流。
+        actions:
+          - { do: goto, url: /system/mcp }
+          - { do: highlight, target: ["[data-test=mcp-tools]", "[data-test=mcp-tabs]", { testid: data-tour=page-head }], at: 1, optional: true }
+        check: { visible: ["[data-test=mcp-tools]", "[data-test=mcp-tabs]", { testid: data-tour=page-head }] }
+      - id: i-end
+        title: 回顾
+        must: true
+        say: 六件事就这些。开源版的代码和文档都是公开的，建议先找台测试机装上，里面自带一座示范工厂，跑一遍，再决定要不要往下谈。有技术问题现在就问，能打开给您看的，我直接打开。
+        cue: 准备好 GitHub 地址和部署文档链接，会后发给对方。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }

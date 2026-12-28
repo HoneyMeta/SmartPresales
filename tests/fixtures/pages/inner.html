@@ -1,0 +1,3 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>内嵌页</title></head>
+<body style="background:#eef6ff;height:900px;margin:10px"><p>内嵌内容</p><button id="b" onclick="out.textContent='点击 '+event.isTrusted;parent.postMessage({hello:1},'*')">内嵌按钮</button>
+<input placeholder="内嵌输入框"><span id="out"></span><div style="height:560px"></div><button id="low" onclick="out.textContent='底部'">底部按钮</button></body></html>

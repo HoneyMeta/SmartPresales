@@ -1,0 +1,49 @@
+# Windows packages: an installer and a zip that runs without installing. `pnpm dist` builds both into apps/desktop/release.
+appId: com.honeymeta.smartpresales
+productName: SmartPresales
+copyright: Copyright © HoneyMeta
+directories: { output: release, buildResources: build }
+electronLanguages: [zh-CN, en-US]
+npmRebuild: false
+files:
+  - out/**
+  - package.json
+  # everything but the native modules is already in the bundle
+  - "!node_modules/**/{test,tests,docs,examples,script,*.md,*.map,*.d.ts,*.d.cts,*.d.mts,*.pdb}"
+  - "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**"
+  - "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+asar: true
+# Where new versions come from (generic: a folder on a web server). `dist` never uploads anything; tools/sign-release.mjs signs the list first.
+publish: { provider: generic, url: "https://dl.honeymeta.com/smartpresales/win" }
+# The workers run as plain Node processes and SQLite loads vec0.dll itself: neither can read inside the archive.
+# package.json comes along because it says that the .js files next to it are ES modules.
+asarUnpack:
+  - package.json
+  - out/main/**
+  - node_modules/**
+extraResources:
+  - { from: ../../packages/extension/dist, to: extension }
+  - { from: ../../packs, to: packs }
+  - { from: ../../node_modules/pdfjs-dist, to: pdfjs, filter: ["cmaps/**", "standard_fonts/**", "wasm/**", "iccs/**", "LICENSE"] }
+  - { from: build/icon.png, to: icon.png }
+  - { from: ../../LICENSE, to: LICENSE }
+  - { from: ../../LICENSE-EXCEPTION.md, to: LICENSE-EXCEPTION.md }
+  - { from: ../../NOTICE, to: NOTICE }
+  - { from: ../../THIRD-PARTY.md, to: THIRD-PARTY.md }
+  - { from: build/licenses.txt, to: THIRD-PARTY-LICENSES.txt }
+win:
+  icon: build/icon.png
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: zip, arch: [x64] }
+  artifactName: SmartPresales-${version}-win-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [zh_CN, en_US]
+  shortcutName: 蜂元售前智能体
+  uninstallDisplayName: 蜂元售前智能体 ${version}
+  artifactName: SmartPresales-${version}-win-${arch}-setup.${ext}
+  # recordings, scripts and keys stay when the program is removed
+  deleteAppDataOnUninstall: false

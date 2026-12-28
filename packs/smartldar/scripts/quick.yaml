@@ -1,0 +1,56 @@
+id: quick
+title: 快速版
+desc: 五步看清楚这套系统管什么。
+audience: 第一次了解的人
+sections:
+  - id: open
+    title: 先看全局
+    enter: { url: /, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: q-home
+        title: 工作台
+        must: true
+        say: 您好，这是蜂元智能LDAR，专门管泄漏检测和修复。打开先看要紧的：这一期检了多少，还有几处漏的没修，有没有超期。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+          - { do: highlight, target: .kpis, at: 1, optional: true }
+        check: { visible: .kpis }
+      - id: q-mark
+        title: 密封点标在照片上
+        must: true
+        say: 密封点直接标在现场照片上。检测员拿着手机，对着照片就能找到点，不用再翻表对编号。
+        actions:
+          - { do: fetch, url: "/api/e/point_group?size=1&page=1", save: { gid: items.0.id } }
+          - { do: goto, url: "/groups/{gid}" }
+          - { do: highlight, target: .page .card, optional: true }
+        check: { visible: .page h2.mono }
+        qa:
+          - q: 标点能不能让AI来做
+            a: 可以，目前是预览版。AI 先给出建议的位置和类型，由人逐个确认；小口径管件和被遮挡的点可能漏掉，要对照现场补上。
+  - id: close
+    title: 泄漏和报告
+    enter: { url: /repairs, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: q-repair
+        title: 泄漏有人盯着修
+        must: true
+        say: 查出漏了，维修单系统自己开，哪天前要先修一次、哪天前要修好，按标准算。快到期的、过了期的，都会提醒。
+        actions:
+          - { do: goto, url: /repairs }
+          - { do: highlight, target: .page .el-table, optional: true }
+        check: { visible: .page .el-table }
+      - id: q-report
+        title: 台账和年报随时能出
+        must: true
+        say: 台账、年度报告、检测报告，数都从记录里取，套上模板就出来了。
+        actions:
+          - { do: goto, url: /reports }
+          - { do: highlight, target: .page .grid, optional: true }
+        check: { text: 年度 LDAR 报告 }
+      - id: q-end
+        title: 欢迎动手试
+        say: 大概就是这些。它是开源的，能装在您自己的服务器上。想看哪块直接问，我点给您看。
+        actions:
+          - { do: goto, url: / }
+        check: { visible: .kpis }

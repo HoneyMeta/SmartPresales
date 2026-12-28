@@ -1,0 +1,69 @@
+id: smartmom
+name: 蜂元智能 MOM
+version: 1.1.0
+desc: 面向离散制造的开源 MOM / MES，管计划、生产、质量、仓库、设备、供应链和成本。
+vendor: 蜂元科技（郑州）有限责任公司
+license: AGPL-3.0-or-later
+baseUrl: http://localhost:8900
+login:
+  check:
+    visible: "[data-test=top-bar]"
+  url: /login
+  user: input[autocomplete=username]
+  password: input[autocomplete=current-password]
+  submit: button.go
+  defaultUser: admin
+  note: 演示库自带公开账号 admin，密码写在 SmartMOM 仓库 README 的“快速开始”里。
+heading:
+  - "[data-tour=page-head]"
+  - .hm-main .page-head
+  - .hm-main .page-title
+  - .hm-main
+apiAuth:
+  store: localStorage
+  key: mes_token
+mcp:
+  url: /mcp
+  note: 先在 SmartMOM 的“AI 功能”里打开总开关和“MCP 数据接口”，再到“MCP 接入”新建一个只读密钥。
+pronunciations:
+  - { from: MOM, to: M O M }
+  - { from: MES, to: M E S }
+  - { from: ERP, to: E R P }
+  - { from: OEE, to: O E E }
+  - { from: SPC, to: S P C }
+  - { from: MRP, to: M R P }
+  - { from: BOM, to: B O M }
+  - { from: IQC, to: I Q C }
+  - { from: FQC, to: F Q C }
+  - { from: MCP, to: M C P }
+  - { from: API, to: A P I }
+  - { from: KPI, to: K P I }
+  - { from: SOP, to: S O P }
+  - { from: PDA, to: P D A }
+  - { from: PLC, to: P L C }
+  - { from: CNC, to: C N C }
+  - { from: OPC UA, to: O P C U A }
+  - { from: 8D, to: 八 D }
+  - { from: MSA, to: M S A }
+  - { from: LPN, to: L P N }
+  - { from: AGV, to: A G V }
+terms: [智能MOM, SmartMOM, 工单, 审核下达, 投产, 产前准备, 产前准备项, 工位终端, 报工, 补录报工, 首件检验, 首检放行, 巡检, 来料检验, 成品检验, 生产入库送检, 生产入库单, 不合格品, 不合格品评审, 返修复检, 让步接收, 在库品质确认, 红牌, 安灯, 工艺路线, 排产甘特, 齐套, 备料, 用料清单, 物料申请, 上架, 库位, 线边, 虚拟库存, 行业模板, 行业套件, 组织策略, 工艺段, 生命周期配置, 自定义字段, 权限点, 数据范围, 接口门户, 集成作业, 交付包, 点表, 采集点, 数据源, 回放器, 数据时钟, 扫码工位, 过程定义, 过程引擎, 审批中心, 审计日志, 讲解模式, 数字孪生, 一件一码, 炉次, 球化, 本体]
+synonyms:
+  - [委外, 外协, 委外加工, 委托加工, 外发加工, 外包加工, 外协加工, 发外加工, 外厂加工, 代加工]
+  - [加工厂, 外协厂, 外发厂, 外包厂]
+  - [回货, 回厂, 回货入库, 收回加工件]
+  - [超耗, 超额耗用, 用料超标]
+  - [供应商库存, 委外库存, 外协库存]
+  - [报工, 报产量, 汇报产量, 上报产量]
+  - [安灯, Andon, 异常呼叫]
+  - [不合格品, 不良品, 次品, NCR]
+  - [首检, 首件, 首件检验, FAI]
+  - [来料检验, 进料检验, IQC]
+  - [成品检验, 最终检验, 完工检验, FQC]
+  - [设备综合效率, OEE, 稼动率]
+  - [追溯, 溯源]
+  - [工单, 生产订单, 制令单]
+  - [齐套, 物料齐套, 缺料]
+  - [行业模板, 行业包, 行业套件]
+  - [二次开发, 二开, 定制开发]
+  - [手机, 移动端]

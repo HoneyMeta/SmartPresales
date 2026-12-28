@@ -1,0 +1,28 @@
+id: go-live
+title: LDAR 上线检查
+desc: 从安装到第一份台账，逐项打勾。带“练习”的可以先让用户在演示环境里做一遍。
+groups:
+  - title: 安装和账号
+    items:
+      - { id: server, title: 服务器和数据库装好, how: 按部署说明安装，浏览器能打开登录页。, owner: 企业 IT }
+      - { id: backup, title: 做过一次备份和恢复, how: 用自带的备份命令备份，再恢复到另一个库，确认能登录、数据一致。, owner: 企业 IT }
+      - { id: users, title: 账号和角色分好, how: 每人一个账号，按项目经理、建档员、检测员、质控、维修、报告编制分配角色；检测机构按委托企业限定数据范围。, owner: 管理员 }
+      - { id: password, title: 初始密码都改了, how: 首次登录会要求改密码，确认管理员账号已经改过。, owner: 管理员 }
+  - title: 基础数据
+    items:
+      - { id: enterprise, title: 企业和装置, how: 企业信息、排污许可证编号填好；每套装置选对执行标准和核算行业，这两项决定后面所有判定。, owner: 项目经理 }
+      - { id: local, title: 地方标准, how: 所在省市有更严的地方标准时，在企业信息里选用。, owner: 项目经理 }
+      - { id: material, title: 物料和介质状态, how: 每种物料的状态、VOCs 含量有依据。介质状态会影响泄漏判定。, owner: 建档员 }
+      - { id: ledger, title: 密封点台账导入或标点完成, how: 有旧台账的先导入，再补照片；没有的按群组拍照标点。抽查一个区域和现场核对。, owner: 建档员, training: enterprise#e-mark }
+      - { id: inaccessible, title: 不可达和豁免有依据, how: 每个不可达点写明原因，豁免写明依据，由项目经理逐条确认。, owner: 项目经理 }
+  - title: 检测准备
+    items:
+      - { id: instrument, title: 仪器和标气登记, how: 检定有效期、标气浓度和有效期都填好，不用过期的。, owner: 质控 }
+      - { id: phone, title: 手机连上仪器, how: 每台手机登录一次、下载任务包，和仪器连接成功，读到数。, owner: 检测员 }
+      - { id: offline, title: 离线检测走通, how: 关掉网络检测两个点，恢复网络后确认自动上传。, owner: 检测员 }
+      - { id: plan, title: 第一期检测计划, how: 生成计划后抽查点数和频次是否符合执行标准。, owner: 项目经理 }
+  - title: 跑通一轮
+    items:
+      - { id: repair, title: 一处泄漏从发现到关闭, how: 走一遍维修、复测、自动关闭。, owner: 维修 }
+      - { id: selfcheck, title: 合规自查, how: 对第一批数据自查，问题逐条处理或说明。, owner: 质控, training: enterprise#e-selfcheck }
+      - { id: report, title: 台账和报告, how: 导出台账和一份检测报告，和单位的格式核对，需要时换模板。, owner: 报告编制 }

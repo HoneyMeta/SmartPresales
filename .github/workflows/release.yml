@@ -1,0 +1,45 @@
+# On a v* tag: build the Windows installer and zip into a draft release. A maintainer checks the draft, writes the notes and
+# publishes it. The list of versions that the installed programs ask for is signed by hand afterwards (tools/sign-release.mjs):
+# the key for that is not on GitHub.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dist
+      - name: Checksums
+        shell: bash
+        run: cd apps/desktop/release && sha256sum SmartPresales-*.exe SmartPresales-*.zip > SHA256SUMS && cat SHA256SUMS
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "SmartPresales $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
+          cd apps/desktop/release && gh release upload "$GITHUB_REF_NAME" SmartPresales-*.exe SmartPresales-*.zip SHA256SUMS --clobber
+      - uses: actions/upload-artifact@v7
+        with:
+          name: update-list
+          path: |
+            apps/desktop/release/latest.yml
+            apps/desktop/release/*.blockmap
+          retention-days: 30

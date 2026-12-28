@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<!-- An application with vue-router under /app/. Its data takes 300 ms. window.born tells whether the document is still the same. -->
+<meta charset="utf-8"><title>带路由的应用</title>
+<link rel="stylesheet" href="/lib/element-plus.css">
+<style>
+  body { margin: 0; background: #fff; font-family: "Microsoft YaHei", sans-serif; }
+  main { display: block; height: 400px; padding: 20px; overflow: auto; }
+  .fade-enter-active, .fade-leave-active { transition: opacity .25s; } .fade-enter-from, .fade-leave-to { opacity: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/lib/vue.js"></script><script src="/lib/vue-router.js"></script><script src="/lib/element-plus.js"></script>
+<script>
+window.born = Math.random();
+const page = (title) => ({
+  template: `<div><h1>{{ title }}</h1><div v-loading="loading" style="min-height:60px"><p v-for="n in rows">{{ title }}-{{ n }}</p></div><button @click="ask = true">打开窗口</button><div style="height:900px"></div>
+    <teleport to="body"><div v-if="ask" role="dialog" style="position:fixed;inset:200px;background:#eee">{{ title }}的窗口</div></teleport></div>`,
+  data: () => ({ title, rows: [], loading: true, ask: false }),
+  created() { setTimeout(() => { this.rows = [1, 2, 3]; this.loading = false; }, 300); },
+});
+const router = VueRouter.createRouter({
+  history: VueRouter.createWebHistory('/app/'),
+  routes: [
+    { path: '/orders', component: page('工单') }, { path: '/reports', component: page('报表') }, { path: '/closed', component: page('不许进') },
+    { path: '/broken', component: () => Promise.reject(new Error('chunk')) }, { path: '/:pathMatch(.*)*', component: page('找不到') },
+  ],
+});
+router.beforeEach((to) => (to.path === '/closed' ? '/orders' : true));
+Vue.createApp({ template: '<nav>菜单</nav><main><router-view v-slot="{ Component }"><transition name="fade" mode="out-in"><component :is="Component" :key="$route.path" /></transition></router-view></main>' }).use(router).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

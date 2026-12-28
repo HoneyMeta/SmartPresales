@@ -1,0 +1,114 @@
+id: agency
+title: 检测机构版
+desc: 讲一个检测机构怎么同时服务多家企业：派任务、控质量、出报告。
+audience: 第三方检测机构负责人、项目经理
+sections:
+  - id: start
+    title: 多家企业一起管
+    enter: { url: /, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: a-home
+        title: 一个机构管多家企业
+        must: true
+        say: 您好，这一场讲给检测机构听。一个机构可以同时服务好几家委托企业，数据互相隔开。在上面这个框里选定一家，下面所有列表就只看这一家。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+          - { do: highlight, target: "[data-test=top-bar]", at: 2, optional: true }
+        check: { visible: "[data-test=top-bar]" }
+        qa:
+          - q: 委托企业能自己看进度吗
+            a: 能。给他们开企业门户账号，只读，而且只能看到自己企业的台账、检测和维修进度。
+      - id: a-ent
+        title: 委托企业
+        say: 每家企业的基本信息、排污许可、环保税额都登在这儿，执行哪项标准在装置上设。设好以后，漏到多少算泄漏、多久检一次、多久要修好，系统自己算。
+        actions:
+          - { do: goto, url: /e/enterprise }
+          - { do: highlight, target: .el-table, optional: true }
+        check: { visible: .el-table }
+  - id: work
+    title: 派活和干活
+    enter: { url: /plans, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: a-plan
+        title: 一次生成一个季度的任务
+        must: true
+        say: 新建检测计划，选企业、装置和周期，这一轮该检哪些点系统就算出来了，按装置或者区域拆成任务，分给检测员。检测员那边，只看到派给自己的。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /plans }
+          - { do: highlight, target: .page .el-table, at: 1, optional: true }
+        check: { visible: .page .el-table }
+      - id: a-task
+        title: 检测进度
+        must: true
+        say: 打开一个任务，哪些点检了、哪些没检、结果怎么样，都列着。现场用手机做，先把任务包下载好，没网也能检；手机连着仪器直接读数，驻留时间不够，它不让结束。
+        actions:
+          - { do: fetch, url: "/api/e/detect_task?size=1&page=1", save: { tid: items.0.id } }
+          - { do: goto, url: "/tasks/{tid}" }
+          - { do: highlight, target: .page .el-table, at: 1, optional: true }
+        check: { visible: .page .el-table }
+        qa:
+          - q: 支持哪些检测仪
+            a: 手机可以直连谱育 EXPEC 3100 和 THB8021。商业版另外支持赛默飞 TVA2020 和 LDARtools phx42。
+          - q: 手机丢了怎么办
+            a: 管理员在账号与角色页面吊销这台手机，它就不能再上传记录。
+  - id: quality
+    title: 数据质量
+    enter: { url: /qc, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: a-qc
+        title: 仪器检查和本底
+        must: true
+        say: 数据靠不靠得住，先看质控。检测前的零点和示值误差、检测后的漂移、装置的环境本底，都录在这儿，合不合格当场就判。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /qc }
+          - { do: highlight, target: .page .card, at: 1, optional: true }
+        check: { visible: .page .card }
+      - id: a-inst
+        title: 仪器检定有效期
+        say: 每台仪器检定到什么时候，系统都记着，快到期会在工作台和顶栏提醒，省得检完了才发现仪器过期。
+        actions:
+          - { do: goto, url: /e/instrument }
+          - { do: highlight, target: .el-table, optional: true }
+        check: { visible: .el-table }
+      - id: a-selfcheck
+        title: 交付之前先自查
+        must: true
+        say: 交报告之前，先跑一遍自查。哪个点漏检了，哪条记录不全，驻留时间够不够，自己先找出来，总比客户或者检查组指出来强。
+        actions:
+          - { do: goto, url: /selfcheck }
+          - { do: click, target: { role: button, name: 自查, within: { css: .page } } }
+          - { do: wait, for: { visible: .page .kpi-tile }, timeout: 20000 }
+          - { do: highlight, target: .page .grid.kpi, optional: true }
+        check: { visible: .page .kpi-tile }
+  - id: deliver
+    title: 交付
+    enter: { url: /reports, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: a-report
+        title: 报告按模板出
+        must: true
+        say: 检测报告、年度报告、台账、仪器和本底记录，都是套模板出。模板能在 Word 里改成您单位的版式再传上来，出报告时可以加盖资质章，盖一次记一次。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /reports }
+          - { do: highlight, target: .page .grid, at: 1, optional: true }
+        check: { text: 检测报告 }
+        qa:
+          - q: 报告版式能改吗
+            a: 可以改。下载内置模板，在 Word 里改好后上传，设为默认就行。
+      - id: a-repair
+        title: 维修跟到复测合格
+        say: 查出漏了，企业的维修人员用自己的账号登记怎么修的，您的检测员去复测，合格了自动关闭。两边看的是同一条记录，不用来回传表格。
+        actions:
+          - { do: goto, url: /repairs }
+          - { do: highlight, target: .page .el-table, optional: true }
+        check: { visible: .page .el-table }
+      - id: a-end
+        title: 小结
+        say: 大概就这些。您手上要是有正在做的项目，拿一套装置来试试就知道了。
+        actions:
+          - { do: goto, url: / }
+        check: { visible: .kpis }

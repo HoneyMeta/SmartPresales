@@ -1,0 +1,29 @@
+{
+  "name": "@smartpresales/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@mozilla/readability": "^0.6.0",
+    "@node-rs/jieba": "^2.0.4",
+    "docx": "^9.19.0",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
+    "linkedom": "^0.18.15",
+    "mammoth": "^1.13.1",
+    "onnxruntime-node": "^1.31.1",
+    "pdfjs-dist": "^6.5.438",
+    "sherpa-onnx-node": "^2.0.4",
+    "sqlite-vec": "^0.1.9",
+    "turndown": "^7.2.5",
+    "ws": "^8.23.4",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": { "@types/turndown": "^5.0.5", "@types/ws": "^8.18.0" }
+}

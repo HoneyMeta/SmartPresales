@@ -1,0 +1,6 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Shadow DOM</title></head>
+<body style="background:#fff;margin:30px"><h1>组件页面</h1><my-panel><b slot="head">面板标题</b></my-panel><p id="out"></p>
+<script>
+customElements.define('my-field', class extends HTMLElement { connectedCallback() { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<label>名称 <input placeholder="组件输入框"></label>'; r.querySelector('input').oninput = e => { out.textContent = '输入 ' + e.target.value; }; } });
+customElements.define('my-panel', class extends HTMLElement { connectedCallback() { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<style>button{padding:8px 20px}</style><slot name="head"></slot><div><my-field></my-field><button>组件按钮</button></div>'; r.querySelector('button').onclick = e => { out.textContent = '点击 ' + e.isTrusted; }; } });
+</script></body></html>

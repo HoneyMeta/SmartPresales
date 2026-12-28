@@ -1,0 +1,52 @@
+name: Bug report / 问题报告
+description: Something does not work as described / 功能和说明不符
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste API keys, passwords or customer names. Security problems: see SECURITY.md.
+        请不要贴密钥、密码和客户名称。安全问题请按 SECURITY.md 私下报告。
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 发生了什么
+      description: What you did, what you expected and what happened instead. / 做了什么，本来应该怎样，实际怎样。
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1. 导入 smartmom 产品包，演示地址填 http://…
+        2. 选“生产版”，点“开始演示”
+        3. 第 5 步……
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version / 版本, placeholder: v0.5.0 }
+    validations: { required: true }
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part / 部分
+      options:
+        - Demo and scripts / 演示和脚本
+        - Knowledge base and answers / 知识库和答疑
+        - Voice and subtitles / 语音和字幕
+        - Chrome extension / Chrome 扩展
+        - Checklists and training / 实施和带练
+        - Video export / 导出视频
+        - Meeting assistant / 会议助理
+        - Updates / 更新
+        - Other / 其他
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes: { label: Windows and Chrome version / 系统和浏览器版本, placeholder: Windows 11 24H2 · Chrome 143 }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / 日志
+      description: 设置 › 关于 › 运行日志
+      render: text

@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- React and Ant Design are not dependencies of this repository. The server takes them from the folder in SP_FIXTURE_LIBS, see antd.live.test.ts. -->
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Ant Design 测试</title><link rel="stylesheet" href="/ext/antd/dist/reset.css"></head>
+<body><div id="root" style="padding:20px"></div>
+<script src="/ext/react/umd/react.production.min.js"></script><script src="/ext/react-dom/umd/react-dom.production.min.js"></script>
+<script src="/ext/dayjs/dayjs.min.js"></script><script src="/ext/antd/dist/antd.min.js"></script>
+<script>
+const h = React.createElement, { Button, Cascader, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Modal, Radio, Select, Space, Switch, Table, Tabs, message } = antd;
+const many = Array.from({ length: 1000 }, (_, i) => ({ value: 'M' + i, label: '物料-' + String(i).padStart(4, '0') }));
+const areas = [{ value: 'h', label: '华东', children: [{ value: 's', label: '上海' }, { value: 'n', label: '南京' }] }];
+function App() {
+  const [s, set] = React.useState({ no: '', plain: '', line: undefined, item: undefined, teams: [], date: null, area: [], qty: 1, on: false, mine: false, kind: 'a', modal: false, drawer: false, last: '' });
+  const put = (k) => (v) => set((o) => ({ ...o, [k]: v?.target ? (v.target.type === 'checkbox' ? v.target.checked : v.target.value) : v }));
+  window.app = s;
+  const rows = Array.from({ length: 8 }, (_, i) => ({ key: i, no: 'WO-' + (1001 + i), name: '端盖 ' + (i + 1) + ' 型' }));
+  return h('div', null,
+    h(Space, { wrap: true },
+      h(Button, { type: 'primary', onClick: () => put('modal')(true) }, '新增'), h(Button, { onClick: () => put('drawer')(true) }, '详情'),
+      h(Button, { danger: true, onClick: () => Modal.confirm({ title: '确定删除吗？', content: '删除后不能恢复', okText: '确定', cancelText: '取消', onOk: () => put('last')('删除了') }) }, '删除'),
+      h(Button, { onClick: () => message.success('保存成功') }, '提示'), h('span', { id: 'last' }, s.last)),
+    h(Form, { layout: 'inline', style: { margin: '16px 0', rowGap: 12 } },
+      // turns every letter into a capital: the value differs from what was typed
+      h(Form.Item, { label: '编号' }, h(Input, { value: s.no, onChange: (e) => { const v = e.target.value.toUpperCase(); set((o) => ({ ...o, no: v })); }, placeholder: '请输入编号' })),
+      h(Form.Item, { label: '说明' }, h('input', { value: s.plain, onChange: (e) => put('plain')(e.target.value), placeholder: '原生受控输入框' })),
+      h(Form.Item, { label: '产线' }, h(Select, { value: s.line, onChange: put('line'), placeholder: '请选择产线', style: { width: 160 }, options: ['一号线', '十一号线', '二号线', '停用线'].map((l) => ({ value: l, label: l, disabled: l === '停用线' })) })),
+      h(Form.Item, { label: '物料' }, h(Select, { value: s.item, onChange: put('item'), showSearch: true, optionFilterProp: 'label', placeholder: '请选择物料', style: { width: 180 }, options: many })),
+      h(Form.Item, { label: '班组' }, h(Select, { mode: 'multiple', value: s.teams, onChange: put('teams'), placeholder: '请选择班组', style: { width: 200 }, options: ['甲班', '乙班', '丙班'].map((l) => ({ value: l, label: l })) })),
+      h(Form.Item, { label: '区域' }, h(Cascader, { value: s.area, onChange: put('area'), options: areas, placeholder: '请选择区域' })),
+      h(Form.Item, { label: '日期' }, h(DatePicker, { value: s.date, onChange: put('date'), placeholder: '选择日期' })),
+      h(Form.Item, { label: '数量' }, h(InputNumber, { value: s.qty, onChange: put('qty') })),
+      h(Form.Item, { label: '加急' }, h(Switch, { checked: s.on, onChange: put('on') })),
+      h(Form.Item, null, h(Checkbox, { checked: s.mine, onChange: put('mine') }, '只看我的')),
+      h(Form.Item, null, h(Radio.Group, { value: s.kind, onChange: put('kind') }, h(Radio, { value: 'a' }, '量产'), h(Radio, { value: 'b' }, '试制')))),
+    h(Tabs, { items: [{ key: '1', label: '进行中', children: h(Table, { pagination: false, dataSource: rows, columns: [{ title: '工单号', dataIndex: 'no' }, { title: '产品', dataIndex: 'name' }, { title: '操作', render: (_, r) => h(Button, { type: 'link', onClick: () => put('last')('报工 ' + r.no) }, '报工') }] }) }, { key: '2', label: '已完成', children: '没有已完成的工单' }] }),
+    h(Modal, { title: '新增工单', open: s.modal, okText: '确定', cancelText: '取消', onCancel: () => put('modal')(false), onOk: () => set((o) => ({ ...o, modal: false, last: '保存了' })) }, h(Input, { placeholder: '产品名称' })),
+    h(Drawer, { title: '工单详情', open: s.drawer, onClose: () => put('drawer')(false) }, '抽屉内容'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

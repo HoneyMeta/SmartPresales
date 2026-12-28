@@ -1,0 +1,260 @@
+{
+ "smartldar": {
+  "answers": {
+   "what": [
+    "882d142544f1",
+    "04d5b63c9602"
+   ],
+   "opensource": [
+    "adabfadaecb3",
+    "6058180f25b3"
+   ],
+   "editions": [
+    "041bc9813baa",
+    "d297facc6a43"
+   ],
+   "edit-record": [
+    "34ecf7d3bac7",
+    "8db5ea2174ed"
+   ],
+   "ai-data": [
+    "ae9b68a427d0",
+    "1cdef735f159"
+   ],
+   "instruments": [
+    "c8cb2f7afe4e",
+    "b07ca9b368d5"
+   ],
+   "offline": [
+    "311c8714bf33",
+    "2968f5ccf8fb"
+   ],
+   "agency": [
+    "e524795298ab",
+    "b85fca1f3748"
+   ]
+  },
+  "always": [
+   "what",
+   "opensource",
+   "editions",
+   "edit-record",
+   "ai-data",
+   "instruments",
+   "offline",
+   "agency"
+  ],
+  "topics": {
+   "报价": [
+    "0ff734d2ee9d",
+    "36660885f243",
+    "e9f2f0981c65"
+   ],
+   "工期": [
+    "7ac3d31790ba",
+    "56f59a72c628"
+   ],
+   "合同": [
+    "9b8f58c7b50e",
+    "719437813025"
+   ],
+   "竞品对比": [
+    "de917c020bcf",
+    "256b2e36add2"
+   ],
+   "合规保证": [
+    "719dd284741f",
+    "f724c30af9b0",
+    "f881a2710a3e"
+   ]
+  },
+  "unknownReply": [
+   "9986535254b8",
+   "8a225ea9d3f4",
+   "d7770b9a243a"
+  ]
+ },
+ "smartmom": {
+  "answers": {
+   "open-source": [
+    "7114f24b42b1",
+    "dc1cb65ec2b5",
+    "37cca624fa2f"
+   ],
+   "deploy-where": [
+    "6bbd7a79de0c",
+    "07937715c9b8",
+    "bfe22f9a8b8f"
+   ],
+   "trial": [
+    "1603a445572b",
+    "b0b7aac0ed3a",
+    "0ce22718ad15"
+   ],
+   "no-device": [
+    "c6aa7bc783f4",
+    "b096b7839552"
+   ],
+   "mobile": [
+    "07c7023d6b66",
+    "9411621e0b9b",
+    "776fd58ae43b"
+   ],
+   "existing-erp": [
+    "bc487393275b",
+    "fcfbe03f9ef4"
+   ],
+   "ai-cost": [
+    "fd12d37e0b33",
+    "aaf736c4b861"
+   ],
+   "ai-write": [
+    "df949b4a8b53",
+    "dfcdc8c6a61b"
+   ],
+   "output-today": [
+    "0841d0d29cb7"
+   ],
+   "order-progress": [
+    "ef649052a9b3"
+   ],
+   "machine-down": [
+    "7232aadcfb47"
+   ],
+   "trace-complaint": [
+    "944750f9983c"
+   ],
+   "industries": [
+    "39f96720ec03",
+    "ea390983a56f"
+   ],
+   "sheetmetal": [
+    "b55643f15cda"
+   ],
+   "diecast": [
+    "012f3382cda2"
+   ],
+   "autoparts": [
+    "6ab1d05df97b"
+   ],
+   "smt": [
+    "218979cef5b1"
+   ],
+   "chemical": [
+    "52ed098cccda"
+   ],
+   "maturity": [
+    "4ed252270acc"
+   ],
+   "multi-plant": [
+    "a50c89f212fe"
+   ],
+   "tech-stack": [
+    "31fdbd58131c"
+   ],
+   "sampling": [
+    "edf3ccc91cdc"
+   ],
+   "data-retention": [
+    "328112d4e84b"
+   ],
+   "reliability": [
+    "32f4edbeb18c"
+   ],
+   "energy": [
+    "472626ce58d4"
+   ],
+   "ehs": [
+    "84047c9f1466"
+   ],
+   "kingdee": [
+    "b5145fdfaab6",
+    "ce75da4a94ef"
+   ],
+   "ai-studio": [
+    "64860a54276d"
+   ],
+   "oee": [
+    "c72e37c7cbf5"
+   ],
+   "changeover": [
+    "90f5ba829437"
+   ],
+   "trial-run": [
+    "411be06067e3"
+   ],
+   "languages": [
+    "b8b55785c6c6"
+   ],
+   "upgrade-edition": [
+    "6b94aad2cdc0"
+   ],
+   "prepare": [
+    "06712477b12a"
+   ],
+   "scan-gun": [
+    "5d74929f725f"
+   ],
+   "expired-block": [
+    "578479fdc58c"
+   ],
+   "outsource": [
+    "4f8d8463fd5c"
+   ],
+   "outsource-settle": [
+    "97fb76b68cd6"
+   ],
+   "switch-over": [
+    "160093916b85"
+   ],
+   "license-resell": [
+    "bf7dddd6c7f7"
+   ],
+   "after-sales": [
+    "d917382a2f0d"
+   ],
+   "report-8d": [
+    "ee1f68aac163"
+   ]
+  },
+  "always": [
+   "open-source",
+   "deploy-where",
+   "trial",
+   "no-device",
+   "mobile",
+   "existing-erp",
+   "ai-cost",
+   "ai-write"
+  ],
+  "topics": {
+   "价格": [
+    "38c86856eeae",
+    "e950329f06da",
+    "b2ba4f39beb6"
+   ],
+   "交付周期": [
+    "f506ab332e7b",
+    "90b706d110da",
+    "a51ce77beb77"
+   ],
+   "合同条款": [
+    "36af82e689e6",
+    "2b59afc19c3e"
+   ],
+   "竞品对比": [
+    "de6d3947af12",
+    "f8cdbdba2f9f"
+   ],
+   "客户案例": [
+    "ae86e31898a5",
+    "d4a1fd67cd6b"
+   ]
+  },
+  "unknownReply": [
+   "9986535254b8",
+   "8a225ea9d3f4",
+   "d7770b9a243a"
+  ]
+ }
+}

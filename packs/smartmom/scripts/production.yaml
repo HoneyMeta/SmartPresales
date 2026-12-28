@@ -1,0 +1,327 @@
+id: production
+title: 生产版：一张工单走到底
+desc: 现场新建一张工单，从排产、下达、产前准备、投产、报工一直讲到检验和入库，再看异常和追溯。
+audience: 生产、计划、车间主管
+sections:
+  - id: p-plan
+    title: 计划：先看能不能做
+    enter:
+      url: /
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-hello
+        title: 开场
+        must: true
+        say: 各位好，这场给生产和计划的同事讲。菜单我就不一个个翻了，咱们拿一张工单从头走到尾。建单、下达、产前准备、投产，再到报工、检验和入库，每一步谁来做、在哪页做，我边做边说。中间哪儿不对，随时打断我。
+        cue: 先问清楚对方现在工单是怎么下的：Excel、ERP 打印，还是口头。后面的对比就围绕它讲。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+          - { do: highlight, target: "[data-test=home-systems]", at: 2, optional: true }
+        check: { visible: "[data-test=home-systems]" }
+      - id: p-gantt
+        title: 排产甘特
+        must: true
+        say: 先看计划。一行是一道工序，色块是它从什么时候干到什么时候。排的时候先看优先级和交期，再看机器停不停、料齐不齐、人会不会干，模具被占着或者要换型也算进去。上面这排卡片，就是这些条件眼下的情况。
+        actions:
+          - { do: goto, url: /production/gantt }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: [".hm-main .gantt", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=gantt-constraints]", { testid: data-tour=page-head }], at: 3, optional: true }
+        check: { visible: [".hm-main .gantt", "[data-test=gantt-resched]"] }
+        qa:
+          - q: 能不能手动调整排好的计划
+            a: 可以，甘特图上直接拖动工序，系统会提示对交期和其他工单有什么影响；也可以先在“假设分析”里试，满意了再应用。
+      - id: p-conflict
+        title: 冲突标在图上
+        say: 图上这些小标记，都是撞车的地方：料没齐，设备停机，没有合格的操作工，模具让别人占了，或者需要换型。以前计划员得打一圈电话才问得全，现在打开图就看见了。插单也一样，改一下优先级，点“重新排产”，哪几张单子受影响马上知道。
+        actions:
+          - { do: highlight, target: [".hm-main .gantt", { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=gantt-resched]", { testid: data-tour=page-head }], at: 2, optional: true }
+        check: { url: /production/gantt }
+  - id: p-order
+    title: 建单和下达
+    enter:
+      url: /e/work_order
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-new
+        title: 现场建一张工单
+        must: true
+        say: 我现场建一张。点“添加”，产品选转向器壳体，数量填两百件，保存。工单号系统自己编。工艺路线我没选，下达的时候会按产品带出来。平时也不一定要手工建，主生产计划、物料需求计算、销售订单都能直接生成工单。
+        cue: 这一步会在演示库里真的新建一张工单。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /e/work_order }
+          - { do: wait, for: { visible: { testid: data-tour=ent-add } }, timeout: 20000, writes: true }
+          - { do: click, target: { testid: data-tour=ent-add }, at: 1, timeout: 20000, writes: true }
+          - { do: select, target: { label: 产品, within: { css: .el-dialog } }, option: SGH-450 转向器壳体, timeout: 20000, writes: true }
+          - { do: type, target: { label: 计划数量, within: { css: .el-dialog } }, text: "200", clear: true, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 保存, within: { css: .el-dialog } }, timeout: 20000, writes: true }
+        check: { all: [{ hidden: ".el-dialog [data-test], .el-dialog .el-form" }, { visible: { testid: data-tour=ent-table } }] }
+        qa:
+          - q: 工单能不能从ERP同步过来
+            a: 可以。接了外部 ERP 时，生产订单可以通过接口或中间库同步进来，同步记录和失败重试在集成概览里看。
+        train:
+          task: 新建一张工单：产品选“SGH-450 转向器壳体”，数量填 200，保存。
+          target: { testid: data-tour=ent-add }
+          expect: { text: 已保存 }
+          hint: 点列表右上角的“添加”，填好产品和计划数量，再点“保存”。
+      - id: p-release
+        title: 审核下达
+        must: true
+        say: 刚建好的单子是“制单中”。打开它，点“审核下达”，确认。您看这个提示，九道工序生成了，排产也做完了。这张单要用的工装、人员、标签、软件版本也一块儿带出来了，还建好了一张产前准备确认单。以前计划员下完单得挨个通知，现在点这一下就都带到了。
+        actions:
+          - { do: closeDialogs }
+          - { do: fetch, url: "/api/e/work_order?size=1&page=1&f_status=draft", save: { wo_draft: items.0.id }, writes: true }
+          - { do: goto, url: "/e/work_order?id={wo_draft}", writes: true }
+          - { do: wait, for: { visible: ".el-drawer [data-tour=ent-actions]" }, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 审核下达, within: { css: ".el-drawer [data-tour=ent-actions]" } }, at: 1, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 确定, within: { css: .el-message-box } }, timeout: 20000, writes: true }
+          - { do: wait, for: { visible: { role: button, name: 投产, within: { css: ".el-drawer [data-tour=ent-actions]" } } }, timeout: 20000, writes: true }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-children]", at: 2, optional: true }
+        check: { visible: ".el-drawer [data-tour=ent-actions]" }
+        qa:
+          - q: 下达之后发现数量错了怎么办
+            a: 没投产之前可以取消重建；已经投产的走工单变更，改数量、交期都要写原因并审批，变更记录都留着。
+        train:
+          task: 打开刚才那张“制单中”的工单，点“审核下达”并确认。
+          target: { testid: data-tour=ent-table }
+          expect: { visible: { role: button, name: 投产, within: { css: ".el-drawer [data-tour=ent-actions]" } } }
+          hint: 在列表里点一下工单，右侧详情上方就有“审核下达”。
+      - id: p-req
+        title: 自动带出的需求
+        say: 刚带出来的工装需求在这儿，哪道工序用什么工装、要几套。人员、标签、软件版本就在旁边几页，挨着的。要调就直接改，手工改过的它会留着，下次带出不会盖掉。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /e/bp_wo_tool_req }
+          - { do: highlight, target: { testid: data-tour=ent-table }, optional: true }
+          - { do: highlight, target: ["[data-test=side-nav] a.item.active", "[data-test=side-nav]"], at: 1, optional: true }
+          - { do: highlight, target: { testid: data-tour=ent-table }, at: 2, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+  - id: p-prep
+    title: 开工之前
+    enter:
+      url: /e/bp_wo_prep
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-prep
+        title: 产前准备确认
+        must: true
+        say: 开工前最怕料到了工装没到，工装到了图纸又是旧的。所以有这张产前准备确认单，开工前要确认的事都列在上面。系统能查的，让它先查。我点一下“系统检查”，料齐没齐，工艺和参数生效没有，工装人员带出没有，设备还有没有没修完的单，它自己过一遍。查得到的它打勾，查不到的留给人来确认。
+        actions:
+          - { do: closeDialogs }
+          - { do: fetch, url: "/api/e/bp_wo_prep?size=1&page=1", save: { prep: items.0.id }, optional: true }
+          - { do: goto, url: "/e/bp_wo_prep?id={prep}" }
+          - { do: wait, for: { visible: ".el-drawer [data-tour=ent-actions]" } }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-children]", at: 1, optional: true }
+          - { do: click, target: { role: button, name: 系统检查, within: { css: ".el-drawer [data-tour=ent-actions]" } }, at: 3, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 确定, within: { css: .el-message-box } }, timeout: 20000, writes: true }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-children]", at: 4, optional: true }
+        check: { visible: ".el-drawer [data-tour=ent-actions]" }
+        qa:
+          - q: 产前准备没确认完能不能先开工
+            a: 看你们怎么定。策略里可以设成不检查、只提醒，或者没确认完不能投产，还能按工艺段分别设置。特殊情况可以豁免，但要写理由。
+        train:
+          task: 打开最新的产前准备确认单，做一次“系统检查”。
+          target: { testid: data-tour=ent-table }
+          expect: { text: 系统检查了 }
+          hint: 点开确认单，在详情上方点“系统检查”，再点“确定”。
+      - id: p-policy
+        title: 卡不卡，自己定
+        say: 可能有人担心，这样会不会把生产卡死。卡不卡您自己定。在组织策略里，产前准备可以设成不检查、只提醒，或者没确认完不许投产。工艺段还能分开设，比如机加只提醒，热处理必须卡住。出厂默认是松的，跑顺了再慢慢收紧。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: "/e/mdm_setting?f_domain=org" }
+          - { do: highlight, target: { testid: data-tour=ent-table }, at: 2, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+      - id: p-start
+        title: 投产
+        must: true
+        say: 准备好了就投产。在工单上点“投产”再确认一下，设备联了网的，车间报上来头一件，系统自己就转成“生产中”了。从这会儿起，工位上能看到这张单，料能领，工时也开始算。您看上面的按钮也变了，现在是送检和入库，不该做的点不到。
+        actions:
+          - { do: closeDialogs }
+          # 演示库里的车间数据一直在报工，刚下达的工单可能已经被自动转成“生产中”，所以两种状态都要能走通
+          - { do: fetch, url: "/api/e/work_order?size=1&page=1&f_status=in_progress", save: { wo_rel: items.0.id }, optional: true, writes: true }
+          - { do: fetch, url: "/api/e/work_order?size=1&page=1&f_status=released", save: { wo_rel: items.0.id }, optional: true, writes: true }
+          - { do: goto, url: "/e/work_order?id={wo_rel}", writes: true }
+          - { do: wait, for: { any: [{ visible: { role: button, name: 投产, within: { css: ".el-drawer [data-tour=ent-actions]" } } }, { visible: { role: button, name: 生产入库送检, within: { css: ".el-drawer [data-tour=ent-actions]" } } }] }, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 投产, within: { css: ".el-drawer [data-tour=ent-actions]" } }, if: { visible: { role: button, name: 投产, within: { css: ".el-drawer [data-tour=ent-actions]" } } }, timeout: 20000, writes: true }
+          - { do: wait, for: { any: [{ visible: .el-message-box }, { visible: { role: button, name: 生产入库送检, within: { css: ".el-drawer [data-tour=ent-actions]" } } }] }, timeout: 20000, writes: true }
+          - { do: click, target: { role: button, name: 确定, within: { css: .el-message-box } }, if: { visible: .el-message-box }, timeout: 20000, writes: true }
+          - { do: wait, for: { visible: { role: button, name: 生产入库送检, within: { css: ".el-drawer [data-tour=ent-actions]" } } }, timeout: 20000, writes: true }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-actions]", at: 3, optional: true }
+        check: { visible: ".el-drawer [data-tour=ent-actions]" }
+        train:
+          task: 把刚下达的工单投产。
+          target: { testid: data-tour=ent-table }
+          expect: { visible: { role: button, name: 生产入库送检, within: { css: ".el-drawer [data-tour=ent-actions]" } } }
+          hint: 打开“已下达”的工单，点“投产”，再点“确定”。
+  - id: p-floor
+    title: 车间里怎么干
+    enter:
+      url: /mes/dispatch
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-dispatch
+        title: 任务派工
+        say: 单子到了车间，班组长在这儿派活。哪道工序，给哪个工位，谁来干。一条一条派也行，点自动派也行，它会看谁会干、谁有工位授权、谁手上活少。派完一下发，工位终端上立刻就有。工人能接，也能拒，拒了得写原因。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /mes/dispatch }
+          - { do: highlight, target: ["[data-test=dp-table]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=dp-auto]", { testid: data-tour=page-head }], at: 2, optional: true }
+        check: { visible: [{ testid: data-tour=page-head }, "[data-test=dp-table]"] }
+      - id: p-station
+        title: 工位终端
+        must: true
+        say: 这个页面是给工人用的，放在工位的触摸屏上。先选自己看的设备，一个人看几台都行。刷卡上岗，然后开工、报工，良品几个、不良几个。首件、点检、叫修、看作业指导书，也在这一屏。按钮做得大，戴着手套也点得准。不用会电脑，也不用找菜单。
+        actions:
+          - { do: goto, url: /station }
+          - { do: highlight, target: ["[data-test^=pick-]", "[data-test=station]"], at: 1, optional: true }
+        check: { visible: "[data-test=station]" }
+        qa:
+          - q: 工人不愿意报工怎么办
+            a: 能自动采的先自动采，工人只补报不良原因；报工一步就能完成，还能和计件工资挂上，报了才有工时。
+          - q: 会不会多报或者重复报
+            a: 系统会拦。超过计划数、重复报、跳工序都不让报。首件没放行，或者批次被冻结，也报不了。
+      - id: p-mobile
+        title: 手机扫码
+        say: 没放工位机的地方，用手机。扫工单码或者零件码，报工、首件、点检、报修都能办。车间信号差也没事，断网先存在手机里，连上了自己补传。
+        actions:
+          - { do: goto, url: /m }
+          - { do: highlight, target: ["[data-test=m-scan]", "[data-test=mobile]"], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=m-tabbar]", "[data-test=mobile]"], at: 1, optional: true }
+        check: { visible: "[data-test=mobile]" }
+      - id: p-report
+        title: 报工记录
+        must: true
+        say: 工位报的、手机报的、设备自动报的，都汇到这儿。看来源这一列，哪些是设备报的，哪些是人报的，分得开。漏报了可以补，谁补的、什么时候补的，都有记录。
+        actions:
+          - { do: goto, url: /e/report }
+          - { do: highlight, target: ["[data-test=rep-src]", "[data-test=rep-source]", { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=rep-recs]", "[data-test=rep-list]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=rep-manual]", { testid: data-tour=page-head }], at: 2, optional: true }
+        check: { visible: ["[data-test=rep-recs]", "[data-test=rep-list]", { testid: data-tour=page-head }] }
+      - id: p-material
+        title: 物料跟着工单走
+        say: 生产要料，不用跑仓库。这张用料清单按派工算好了，每张单要哪些料、领了多少、还缺多少。点一下“备料”，物料申请就到了仓库，仓库照单发到线边。用剩的能退，损耗也算得出来。
+        actions:
+          - { do: goto, url: /mes/materials }
+          - { do: highlight, target: ["[data-test=mm-table]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: ["[data-test=mm-kit]", { testid: data-tour=page-head }], at: 2, optional: true }
+        check: { visible: ["[data-test=mm-table]", { testid: data-tour=page-head }] }
+      - id: p-monitor
+        title: 设备状态实时看
+        say: 再看设备，一台一张卡片。绿的在运行，黄的待机，红字是报警。功率、温度、现在什么状态，几秒刷一次。机器一停，停了多久它自己记，不用工人去回忆“大概停了半小时”。
+        actions:
+          - { do: goto, url: /equipment/monitor }
+          - { do: highlight, target: ["[data-tour=mon-filter]", { testid: data-tour=page-head }], at: 1, optional: true }
+          - { do: highlight, target: "[data-tour=mon-card]", at: 2, optional: true }
+        check: { visible: "[data-tour=mon-card]" }
+  - id: p-exception
+    title: 出了异常怎么办
+    enter:
+      url: /e/andon
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-andon
+        title: 安灯
+        must: true
+        say: 现场出了岔子，按安灯。工人一按，该来的人马上收到消息，到场签到，处理完解除。发起的人要是觉得没解决，可以退回去。多久有人响应、多久解决，都自动记着。通知谁，走站内消息还是企业微信、钉钉、飞书，超时了往上找谁，都能配。
+        actions:
+          - { do: goto, url: /e/andon }
+          - { do: highlight, target: { testid: data-tour=ent-table }, optional: true }
+          - { do: click, target: ".hm-main .el-table__body tr.el-table__row td:not(.el-table-column--selection)", at: 1, optional: true }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-actions]", at: 1, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+      - id: p-fai
+        title: 首件不过，不能批量
+        say: 开新工单、换型、换刀，都得先做首件。首件没放行，后面就报不了工，工位、手机、设备自动报，一样拦住。好多批量报废就是首件没把住，所以这一关由系统来卡。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /quality/fai }
+          - { do: highlight, target: ["[data-test=qg-tabs]", { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=fai-cands]", { testid: data-tour=page-head }], at: 1, optional: true }
+        check: { visible: ["[data-test=qg-tabs]", { testid: data-tour=page-head }] }
+      - id: p-ncr
+        title: 不合格品评审
+        say: 检验没过的，登记到这儿。怎么处理要评审来定：返修、报废、让步接收，或者退给供应商。返修的得重新检验合格才能回到正常流程，不会混在好件里流走。
+        actions:
+          - { do: goto, url: /e/ncr }
+          - { do: highlight, target: ["[data-test=ncr-tabs]", { testid: data-tour=page-head }], at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=ncr-table]", { testid: data-tour=ent-table }], at: 1, optional: true }
+        check: { visible: ["[data-test=ncr-table]", { testid: data-tour=ent-table }, { testid: data-tour=page-head }] }
+  - id: p-finish
+    title: 完工、检验、入库
+    enter:
+      url: /e/work_order
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-close
+        title: 完工和送检
+        must: true
+        say: 报工数够了，工单自己变成“已完工”。入库前先检验，在工单详情里点“生产入库送检”，成品检验单就开出来了，质检那边能看到。检验合格，再点“生成生产入库单”，数量按完工减掉已入库的带出来，不用手算。
+        actions:
+          - { do: closeDialogs }
+          - { do: fetch, url: "/api/e/work_order?size=1&page=1&f_status=in_progress", save: { wo_run: items.0.id }, optional: true }
+          - { do: goto, url: "/e/work_order?id={wo_run}" }
+          - { do: wait, for: { visible: ".el-drawer [data-tour=ent-actions]" } }
+          - { do: highlight, target: ".el-drawer [data-tour=ent-actions]", at: 1, optional: true }
+        check: { visible: ".el-drawer [data-tour=ent-actions]" }
+      - id: p-insp
+        title: 检验执行
+        say: 质检员打开检验执行，待判的单子都在这儿。把检验值录进去，超差的自动标红，再判合格还是不合格。来料、首件、巡检、成品用的是同一种检验单，会一种就都会了。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /e/insp_record }
+          - { do: highlight, target: { testid: data-tour=ent-filters }, at: 0, optional: true }
+          - { do: highlight, target: { testid: data-tour=ent-table }, at: 1, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+      - id: p-in
+        title: 生产入库
+        say: 入库单也是一步步走，制单、提交、审核，最后仓管点“确认入库”，库存才加上。要是策略定了先检后入，成品检验没合格，这一步就确认不了。一张工单到这儿就走完了。
+        actions:
+          - { do: goto, url: /e/wm_prod_in }
+          - { do: highlight, target: ["[data-test=ent-tabs]", { testid: data-tour=ent-table }], at: 0, optional: true }
+        check: { visible: { testid: data-tour=ent-table } }
+      - id: p-trace
+        title: 回头追溯
+        must: true
+        say: 单子走完了，数都留着。我输一个零件码，它过了哪些工序、在哪台设备上做的、检验什么结果，按时间排着。客户要是来反映问题，顺着一个零件就能找到同一批的其他件，去了哪儿也知道。
+        actions:
+          - { do: goto, url: /trace }
+          - { do: fetch, url: "/api/e/part?size=1&page=1&f_status=fg", save: { sn: items.0.sn } }
+          - { do: type, target: ".hm-main input", text: "{sn}", clear: true, at: 1 }
+          - { do: click, target: { role: button, name: 查零件 }, at: 1 }
+          - { do: highlight, target: ".hm-main .el-timeline", optional: true }
+          - { do: highlight, target: ".hm-main .el-descriptions", at: 2, optional: true }
+        check: { visible: ".hm-main .el-timeline" }
+        train:
+          task: 有客户反馈零件“{sn}”有问题。查一查它走过哪些工序。
+          target: ".hm-main input"
+          expect: { visible: { text: "{sn}", within: { css: ".hm-main .el-descriptions" } } }
+          hint: 把上面输入框里的零件码换成这一个，再点“查零件”。
+  - id: p-end
+    title: 收尾
+    enter:
+      url: /mes/board/production
+      actions: [{ do: closeDialogs }]
+    steps:
+      - id: p-boards
+        title: 报表自己出来
+        say: 前面每一步干完，报表自己就有了。产量、不良、停机、绩效，按天、按班、按产线都能看。车间墙上还能挂块大屏，滚动着放。班长下了班，不用再花一个小时填表。
+        actions:
+          - { do: goto, url: /mes/board/production }
+          - { do: highlight, target: { testid: data-tour=page-head }, at: 0, optional: true }
+          - { do: highlight, target: ["[data-test=mb-tabs]", { testid: data-tour=page-head }], at: 1, optional: true }
+        check: { url: /mes/board/production }
+      - id: p-sum
+        title: 回顾
+        must: true
+        say: 一张工单就这么走下来了。计划上哪儿撞车看得见，下达一次带全，开工前有单子对，现场出事有人管，检验不过入不了库。刚才哪一步您还想再看，或者跟你们现在的做法不一样，咱们停下来聊聊。
+        cue: 让计划员和班组长各说一句“和我们现在哪里不一样”，记下来，这就是调研的起点。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+        check: { visible: "[data-test=home-systems]" }

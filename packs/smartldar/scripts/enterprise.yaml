@@ -1,0 +1,180 @@
+id: enterprise
+title: 企业版
+desc: 从建档到年报，走一遍企业一年的 LDAR 工作，重点讲数据经得起检查。
+audience: 企业环保负责人、装置负责人
+sections:
+  - id: start
+    title: 今天要紧的事
+    enter: { url: /, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-home
+        title: 工作台
+        must: true
+        say: 大家好，这里有一套演示数据，咱们照着走一遍企业一年的 LDAR 工作。先看工作台。上面这一排，这一期检到哪儿了，今年泄漏率多少，还有几处没修，今年排了多少，都在。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: / }
+          - { do: highlight, target: .kpis, at: 2, optional: true }
+        check: { visible: .kpis }
+        qa:
+          - q: 这些数据是真的吗
+            a: 不是，演示环境里的企业、点位和检测值都是虚构的。
+      - id: e-todo
+        title: 待办直达
+        say: 往下是该办的事，超期的维修、逾期的任务、快到检定期的仪器。点一下就进去办，不用挨张表去翻。
+        actions:
+          - { do: goto, url: / }
+          - { do: highlight, target: .todo, optional: true }
+        check: { visible: .todo }
+  - id: ledger
+    title: 台账对得上现场
+    enter: { url: /groups, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-groups
+        title: 装置和群组
+        must: true
+        say: 台账从装置开始，下面分区域，再往下是群组。一个群组就是在现场一张照片能拍全的那些设备，比如一台泵加上它的进出口管线。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /groups }
+          - { do: highlight, target: .page .tree, optional: true }
+          - { do: highlight, target: .page .main-col, at: 1, optional: true }
+        check: { visible: .page .tree }
+      - id: e-mark
+        title: 照片上标点
+        must: true
+        say: 打开一个群组看看。密封点就标在照片上，编号、类型、物料状态、够不够得着，都写着。换了照片会存成新版本，老照片和老点位都留着。
+        actions:
+          - { do: fetch, url: "/api/e/point_group?size=1&page=1", save: { gid: items.0.id } }
+          - { do: goto, url: "/groups/{gid}" }
+          - { do: highlight, target: .page .card, at: 1, optional: true }
+        check: { visible: .page h2.mono }
+        qa:
+          - q: 原来的Excel台账能导进来吗
+            a: 能。表头和标准表一致的直接导入；列名不同的，可以逐列对应，或者让 AI 先对一遍，再由人核对。导入前先预览，有错误的行一律不写入。
+          - q: 够不着的点怎么管
+            a: 登记为不可达，写明原因和依据。它仍然是受控密封点，核算时按平均排放系数法计算。
+  - id: detect
+    title: 检测记录经得起查
+    enter: { url: /plans, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-plan
+        title: 系统排检测计划
+        must: true
+        say: 检测计划不用人排。装置执行哪条标准、密封点是什么类型，系统照着算每个点多久检一次，把这个周期的任务列出来，再分给检测员。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /plans }
+          - { do: highlight, target: .page .el-table, at: 1, optional: true }
+        check: { visible: .page .el-table }
+      - id: e-detection
+        title: 记录不能改
+        must: true
+        say: 这是检测记录。开始和结束精确到秒，读数、环境本底、仪器编号、谁检的，都在上面。存了以后改不了，也删不掉。真录错了，只能写明原因作废，原来那条还在。
+        actions:
+          - { do: goto, url: /e/detection }
+          - { do: highlight, target: .el-table, at: 1, optional: true }
+        check: { visible: .el-table }
+        qa:
+          - q: 手机没有信号怎么办
+            a: 出发前把任务包下载到手机，现场离线也能检测，回到有网的地方自动上传。
+          - q: 读数是手工填的吗
+            a: 支持的仪器由手机直接读数，也可以手工录入。每条记录都会标明读数来源。
+  - id: repair
+    title: 泄漏修得及时
+    enter: { url: /repairs, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-repairs
+        title: 维修有期限
+        must: true
+        say: 判定漏了，维修任务系统自己就开出来。先修一次的期限、修好的期限，都从发现那天按标准算，不靠人记。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /repairs }
+          - { do: highlight, target: .page .el-table, at: 1, optional: true }
+        check: { visible: .page .el-table }
+      - id: e-repair
+        title: 一处泄漏的全过程
+        must: true
+        say: 打开一条看看。左边是泄漏值、按什么判的，还有两个期限，每个期限都写着出自哪条标准。右边是维修记录，哪天修的，用的什么办法，复测合不合格。非得停工才能修的，可以申请延迟修复，由项目经理来批。
+        actions:
+          - { do: fetch, url: "/api/e/repair?size=1&page=1", save: { rid: items.0.id } }
+          - { do: goto, url: "/repairs/{rid}" }
+          - { do: highlight, target: .page .grid .card, at: 1, optional: true }
+        check: { text: 泄漏与时限 }
+        qa:
+          - q: 维修人员怎么接到任务
+            a: 维修人员用自己的账号登录就能看到维修任务，也可以把工单打印成 Word 或 PDF 带到现场。
+  - id: comply
+    title: 检查之前自己先查
+    enter: { url: /qc, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-qc
+        title: 仪器先检查再用
+        say: 每天检测前，先查仪器。零点、示值误差、漂移，把读数录进去，合不合格它自己判。漂移超了的，当天哪些检测值受影响会列出来，再生成复测任务。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /qc }
+          - { do: highlight, target: .page .card, at: 1, optional: true }
+        check: { visible: .page .card }
+      - id: e-selfcheck
+        title: 合规自查
+        must: true
+        say: 检查组来之前，先自己查一遍。点“自查”，它逐个点看频次够不够、记录全不全、驻留时间和检测间隔对不对，还有没有超期没修的，每条都写着规则和依据。
+        actions:
+          - { do: goto, url: /selfcheck }
+          - { do: click, target: { role: button, name: 自查, within: { css: .page } }, at: 1 }
+          - { do: wait, for: { visible: .page .kpi-tile }, timeout: 20000 }
+          - { do: highlight, target: .page .grid.kpi, optional: true }
+        check: { visible: .page .kpi-tile }
+        qa:
+          - q: 自查通过就代表合规吗
+            a: 不能这么说。系统按标准条款帮您把问题找出来，是否合规由主管部门认定。
+        train:
+          task: 对演示企业做一次合规自查。
+          target: { role: button, name: 自查, within: { css: .page } }
+          expect: { visible: .page .kpi-tile }
+          hint: 先确认上方选好了企业和年度，再点“自查”。
+  - id: account
+    title: 核算和报告
+    enter: { url: /emission, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-emission
+        title: 排放核算
+        must: true
+        say: 排放量按标准里的方法算。数据可信的点用实测值，够不着的、数据不采信的，用平均排放系数。总量是多少，每套装置、每类密封点各占多少，都能看到。
+        actions:
+          - { do: closeDialogs }
+          - { do: fetch, url: "/api/e/emission_run?size=1&page=1", save: { run: items.0.id } }
+          - { do: goto, url: "/emission?run={run}" }
+          - { do: highlight, target: .page .grid.kpi, optional: true }
+        check: { visible: .page .kpi-tile }
+        qa:
+          - q: 这个数能直接拿去报税吗
+            a: 不能。页面上的税额只是估算，用来和申报数核对、发现数据问题，不是申报依据。
+      - id: e-reports
+        title: 台账和年报
+        must: true
+        say: 最后是报告。密封点台账导出 Excel，年度报告出 Word 或者 PDF，模板能换成您单位的。里面的数都从记录里取，不用再抄一遍。
+        actions:
+          - { do: goto, url: /reports }
+          - { do: highlight, target: .page .grid, at: 1, optional: true }
+        check: { text: 年度 LDAR 报告 }
+  - id: trust
+    title: AI 和留痕
+    enter: { url: /ai/kb, actions: [{ do: closeDialogs }] }
+    steps:
+      - id: e-kb
+        title: 标准条文随手查
+        say: 标准条文也在系统里，随时能搜，您单位的资料也能传上来。问 AI 助手，它答的时候会带上条文出处。它只查、只解释、只起草，检测数据它不碰。
+        actions:
+          - { do: closeDialogs }
+          - { do: goto, url: /ai/kb }
+          - { do: highlight, target: .page .card, optional: true }
+        check: { visible: .page .card }
+      - id: e-end
+        title: 小结
+        say: 一年的活就是这些，建档、检测、维修，再到自查、核算、出报告，每个判定都查得到依据。您最关心哪块，咱们展开看。
+        actions:
+          - { do: goto, url: / }
+        check: { visible: .kpis }
