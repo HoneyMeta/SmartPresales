@@ -52,7 +52,7 @@ Two things go wrong when complex software is shown: the presenter forgets where 
 A script carries the demo: which page to open, where to click, what to circle, what to say. All of it is written and reviewed beforehand. The program operates and speaks, you watch the console and pause, skip or switch to a shorter version. Prefer to speak yourself? Then it operates and prompts, and reminds you when a step that must be told was left out.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="An automatic demo: operation, narration, subtitles and circled points" width="88%" />
+  <img src="docs/images/demo.webp" alt="An automatic demo: operation, narration, subtitles and circled points" width="88%" />
 </p>
 
 **No more “let me check and get back to you”**
