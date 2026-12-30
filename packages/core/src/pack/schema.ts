@@ -120,8 +120,8 @@ export const StepSchema = z.strictObject({
   fallbackImage: z.string().optional(),
   /** must be covered; reported when skipped */
   must: z.boolean().optional(),
-  /** likely questions with answers, shown to our people and used first when answering */
-  qa: z.array(z.strictObject({ q: z.string(), a: z.string() })).default([]),
+  /** likely questions with answers, shown to our people and used first when answering. A question may be put in several ways, as in qa.yaml */
+  qa: z.array(z.strictObject({ q: z.union([z.string(), z.array(z.string()).min(1)]), a: z.string() })).default([]),
   /** hands-on training: the learner does it, the system verifies it */
   train: z.strictObject({ task: z.string(), target: TargetSchema.optional(), expect: ConditionSchema, hint: z.string().optional() }).optional(),
 });
@@ -145,6 +145,8 @@ export const ScriptSchema = z.strictObject({
   minutes: z.number().positive().optional(),
   /** read the key points aloud after the narration, each with its highlight */
   readPoints: z.boolean().optional(),
+  /** makes real entries on purpose. On a site of the team it is only offered at the pack's `practiceSite` */
+  practice: z.boolean().optional(),
   vars: z.record(z.string(), z.string()).default({}),
   sections: z.array(SectionSchema).min(1),
 }).superRefine((s, ctx) => {
@@ -213,6 +215,8 @@ export const PackSchema = z.strictObject({
   baseUrl: z.string().url(),
   /** further hosts the demo may open; the host of baseUrl is always allowed */
   hosts: z.array(z.string()).default([]),
+  /** demonstration site whose data may be changed by the scripts marked `practice` */
+  practiceSite: z.string().url().optional(),
   login: z.strictObject({
     /** shown when the page is signed in */
     check: ConditionSchema,

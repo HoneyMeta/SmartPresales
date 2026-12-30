@@ -8,11 +8,12 @@ import { Readable } from 'node:stream';
 import { shell } from 'electron';
 import { exportPack } from '@smartpresales/core/pack/load';
 import type { DemoMeta, Lead } from '@smartpresales/core/site/types';
+import type { VideoHeight } from '../shared/encoder.ts';
 import { exportVideo } from './exporter.ts';
 import type { Runtime } from './runtime.ts';
 import { dataDir } from './store.ts';
 
-export interface SiteOptions { packId: string; scriptIds: string[]; height: 720 | 1080 }
+export interface SiteOptions { packId: string; scriptIds: string[]; height: VideoHeight }
 export interface SiteBuild { dir: string; demos: DemoMeta[]; reused: number; problems: string[] }
 
 export async function buildSite(rt: Runtime, o: SiteOptions, show = true): Promise<SiteBuild> {

@@ -2,7 +2,7 @@
 // Arguments come from our own pages only (index.ts checks the sender), still nothing here takes a file path to write to without
 // a system dialog, or hands out a stored key.
 import { spawn } from 'node:child_process';
-import { existsSync, openAsBlob } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { asMarkdown, type CardAction, type MeetingOptions, type MeetingQuestion, type PromptOptions, type Utterance } from '../shared/meeting.ts';
@@ -21,8 +21,9 @@ import { SUPPORTED_EXTENSIONS, type SourceInput } from '@smartpresales/core/rag/
 import { markdownDocx } from '@smartpresales/core/util/docx';
 import { RATE } from '../shared/rate.ts';
 import type { ProviderConfig, Settings, VoiceChoice } from '../shared/settings.ts';
-import { MATERIAL_TYPES, type CustomerInput, type PoolEntry, type SiteInput, type LoginChoice, type LoginInput, type LoginScope } from '../shared/workspace.ts';
+import { type CustomerInput, type PoolEntry, type SiteInput, type LoginChoice, type LoginInput, type LoginScope } from '../shared/workspace.ts';
 import { WorkspaceClient, publicView } from './workspace.ts';
+import { crmHandlers } from './crm.ts';
 import { exportVideo, type VideoOptions } from './exporter.ts';
 import { checklistWorkbook, type TrainingRecord } from './projects.ts';
 import { buildSite, removeSiteLead, siteLeads, uploadSite, type SiteOptions } from './publish.ts';
@@ -162,12 +163,7 @@ export function createHandlers(rt: Runtime, sh: Shell) {
     async poolAdd(id: string, o: PoolEntry) { await new WorkspaceClient(rt.team).pool(id, o); },
     async saveCustomer(input: CustomerInput) { return new WorkspaceClient(rt.team).saveCustomer(input); },
     async issueWebsite(id: string) { return new WorkspaceClient(rt.team).issue(id); },
-    async uploadMaterial(customerId: string) {
-      const client = new WorkspaceClient(rt.team);
-      const [file] = await pick({ title: '上传内部资料', properties: ['openFile'], filters: [{ name: '资料和视频', extensions: MATERIAL_TYPES }] });
-      if (!file) return false;
-      await client.upload(customerId, file, await openAsBlob(file)); return true;
-    },
+    ...crmHandlers(rt, { main: sh.main, pick, saveAs }),
     async publishMaterial(id: string, published: boolean) { await new WorkspaceClient(rt.team).publish(id, published); },
     async downloadMaterial(id: string) {
       const client = new WorkspaceClient(rt.team);
@@ -215,7 +211,8 @@ export function createHandlers(rt: Runtime, sh: Shell) {
 
     // ── voices and offline models ──
     async voices(s: VoiceSource) { return rt.voices.list(s); },
-    async previewVoice(c: VoiceChoice, text: string, packId?: string) { return rt.preview(c, text, packId); },
+    /** `asInDemo`: a step of a script, with its recording if there is one. */
+    async previewVoice(c: VoiceChoice, text: string, packId?: string, asInDemo = false) { return rt.preview(c, text, packId, asInDemo === true); },
     async models() { return Promise.all(CATALOG.filter(m => !rt.team.customer || m.kind === 'embed' || m.kind === 'rerank').map(async ({ files, ...m }) => ({ ...m, bytes: files.reduce((n, f) => n + f.size, 0), installed: await installed(paths.models(), modelOf(m.id)!) }))); },
     async downloadModel(id: string) {
       const m = modelOf(id); if (!m || (rt.team.customer && m.kind !== 'embed' && m.kind !== 'rerank')) throw new Error('没有这个模型');
@@ -245,8 +242,16 @@ export function createHandlers(rt: Runtime, sh: Shell) {
     async packs() { return rt.packs.summaries(); },
     async pack(id: string) { const { pack, issues } = rt.packs.loaded(id); return { manifest: pack.manifest, scripts: pack.scripts, qa: pack.qa, checklists: pack.checklists, dir: pack.dir, knowledge: pack.knowledge.map((f) => basename(f)), issues }; },
     async createPack(o: { id: string; name: string; baseUrl: string; desc?: string }) { await rt.packs.create(o); },
-    async removePack(id: string) { await rt.packs.remove(id); await rt.kb.removeOrigin(`pack:${id}`); },
+    async removePack(id: string) { if (rt.packs.allows(id)) await rt.demos.drop(id); await rt.packs.remove(id); await rt.kb.removeOrigin(`pack:${id}`); },
     async restorePack(id: string) { await rt.packs.restore(id); void rt.syncKnowledge().catch(() => {}); },
+    /** The demos that can be downloaded. Reading the list downloads none of them. */
+    async demos() { return rt.demos.list(); },
+    async getDemo(id: string, o: { pack?: boolean; voice?: boolean; replace?: boolean }) {
+      if (!SLUG.test(id)) throw new Error('没有这个演示');
+      await rt.tasks.run(`demo:${id}`, `下载演示“${rt.demos.name(id)}”`, (t) => rt.demos.get(id, o, t));
+      if (o.pack) void rt.syncKnowledge().catch(() => {});
+    },
+    async dropDemoVoice(id: string) { await rt.demos.drop(id); },
     async saveManifest(id: string, m: PackManifest) { await saveManifest(rt.packs.get(id).dir, { ...m, id }); await rt.packs.reload(); void rt.syncKnowledge().catch(() => {}); },
     async saveQa(id: string, q: QaFile) { const saved = await saveQa(rt.packs.get(id).dir, q); rt.packs.noteAnswers(id, saved); await rt.packs.reload(); },
     async importPack() {

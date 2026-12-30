@@ -27,8 +27,11 @@ function browseOnly(script: DemoScript) {
     s.steps.every(t => t.actions.every(safe) && !t.points.some(p => p.click)));
 }
 
-export function forSite(pack: Pack, dedicated: boolean): Pack {
-  const scripts = pack.scripts.filter(s => dedicated ? browseOnly(s) : s.sections.every(section =>
+/** Scripts that change data are not offered on a customer's site. The exception is a script written for practice, at the one address its
+ *  pack names for that. */
+export function forSite(pack: Pack, dedicated: boolean, site = ''): Pack {
+  const own = pack.manifest.practiceSite, practice = !!own && !!site && new URL(own).origin === new URL(site).origin;
+  const scripts = pack.scripts.filter(s => dedicated ? browseOnly(s) : (practice && s.practice) || s.sections.every(section =>
     !section.enter?.actions?.some(a => a.writes) && section.steps.every(t => !t.actions.some(a => a.writes))));
   return { ...pack, scripts, manifest: { ...pack.manifest, hosts: [], reset: undefined, mcp: undefined } };
 }

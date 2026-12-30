@@ -21,7 +21,7 @@
           </div>
           <p v-if="!canVideo" class="small muted">此专属站点不支持画面录制。</p>
           <div v-if="options.mode === 'video'" class="row source">
-            <el-select v-model="options.sourceId" placeholder="选择窗口或屏幕" class="grow" filterable><el-option v-for="s in sources" :key="s.id" :value="s.id" :label="s.name" /></el-select>
+            <el-select v-model="options.sourceId" :empty-values="['', null, undefined]" placeholder="选择窗口或屏幕" class="grow" filterable><el-option v-for="s in sources" :key="s.id" :value="s.id" :label="s.name" /></el-select>
             <el-button :icon="Refresh" aria-label="刷新录制来源" @click="listSources" />
           </div>
           <div class="row trans"><b class="grow">实时转写</b><button v-if="!installed" class="link" @click="showModels()">下载本地语音识别模型</button><span v-else class="muted small">本地识别</span><el-switch v-model="options.transcribe" aria-label="实时转写" :disabled="!installed" /></div>
@@ -103,9 +103,10 @@
       <template v-else>
         <div class="row wrap files"><button class="link" @click="archived=null">全部记录</button><span class="grow" />
           <el-button v-if="archived.turns.length" :loading="working" @click="summarize">生成小结</el-button>
+          <el-button v-if="app.team.user && archived.turns.length" type="primary" title="把纪要和客户问的问题存到客户名下，有权限的同事都能看" @click="keep">存到客户档案</el-button>
           <el-button title="只有会议转写，可以发给客户" @click="exportFile('notes')">导出客户版</el-button><el-button v-if="archived.advice.length" title="带 AI 建议和参考资料，只给自己人看" @click="exportFile('internal')">导出内部版</el-button><el-button v-if="archived.mediaBytes" @click="exportFile('media')">导出录制</el-button><el-button text type="danger" @click="remove">删除</el-button>
         </div>
-        <p class="muted small detail">{{ when(archived.started) }} · {{ timeCode(archived.duration) }}　客户版只有参会人的原话；内部版带 AI 建议和跟进事项，不要发给客户。</p>
+        <p class="muted small detail">{{ when(archived.started) }} · {{ timeCode(archived.duration) }}　客户版只有参会人的原话；内部版带 AI 建议和跟进事项，不要发给客户。<template v-if="kept[archived.id]">　已存到“{{ kept[archived.id] }}”的档案。</template></p>
         <div v-if="later.length" class="advice later"><span>会后要跟进 {{ later.length }} 件<small>按会上给过的建议整理，只在内部版里</small></span><ul class="selectable"><li v-for="x in later" :key="x.question"><time class="num">{{ timeCode(x.at) }}</time>{{ x.question }}<em>{{ x.why }}</em></li></ul></div>
         <video v-if="archived.mode === 'video' && archived.mediaBytes" :src="'spmeeting://local/' + archived.id" controls preload="metadata" disablepictureinpicture />
         <audio v-else-if="archived.mediaBytes" :src="'spmeeting://local/' + archived.id" controls preload="metadata" />
@@ -125,6 +126,8 @@ import { MeetingCapture } from '../lib/meeting-capture.ts';
 import { controls, looked, resetRoom, room, wasSeen } from '../lib/meeting-room.ts';
 import { app, activeAnswer, currentPack, go, nav, setPrivacy, showModels, staff } from '../lib/state.ts';
 import { resources } from '../lib/resources.ts';
+import { keeping, kept } from '../lib/crm.ts';
+import { meetingDraft } from '../../shared/crm.ts';
 import AssistCard from '../AssistCard.vue';
 import PackPicker from '../parts/PackPicker.vue';
 
@@ -283,6 +286,7 @@ async function ask(kind:'quick'|'turn'|'question', turn?: string) {
 async function openLibrary() { await refresh(); archived.value = null; library.value = true; }
 async function read(id:string) { archived.value = await attempt(() => api.meetingRead(id)) ?? null; if (archived.value) looked(id); }
 watch(() => room.open, async (id) => { if (!id) return; room.open = ''; await read(id); library.value = !!archived.value; });
+function keep() { keeping.draft = meetingDraft(archived.value!, app.selected?.pack ?? ''); }
 const later = computed(() => archived.value ? followUps(archived.value) : []);
 async function summarize() {
   const id = archived.value?.id;

@@ -62,13 +62,24 @@ packs/               示例产品包（smartmom、smartldar）
 
 启动 20 秒后和之后每 6 小时，读一次下载地址里的 `latest.yml`；正在演示或开会时不读。这个文件除了安装包的 sha512，还有一个 Ed25519 签名，公钥写在 `apps/desktop/src/main/updates.ts` 里，签名不对就不采用。下载和安装都要人点。自己打包时，用 `SMARTPRESALES_UPDATE_URL` 换成自己的地址并换掉公钥（`node tools/sign-release.mjs new-key`），设成空就不检查更新。
 
+## 可下载的演示
+
+演示包和讲解录音放在下载地址的 `demos/v1/` 下，和安装包分开，发新演示不用发新客户端，旧客户端也不读它。
+
+- **目录** `index.json` 是一段文字加 Ed25519 签名，用的不是更新那把钥匙。先验签再解析；里面记着自己是哪个地址的目录和第几版，别处的目录和更旧的目录都不用。不要给它设缓存。
+- **文件** 每个文件名都带内容的哈希，发过的不覆盖。下载按大小和 sha256 核对，断了接着下。
+- **安装** 先在临时文件夹里解开、读一遍，再换进 `packs/`。`settings.json` 的 `packMarks` 记着装进去时的样子，和它不一样就是有人改过：先问，再把整份留成 `<编号>.<时间>.bak`。
+- **录音** 解到 `recordings/<编号>/`，就是一批按 `SpeechService` 的规则命名的语音片段，加一份 `voice.json` 说明是哪家的哪个声音。讲解前先按这个声音算出名字去找，找到就放；讲解词或读音改过，名字对不上，自然退回自己选的声音。
+
+`tools/demos.mjs` 接着线上现有的目录做下一版，用法写在文件开头。同一个版本号不能有两种内容；录音不全的不带。
+
 ## 演示窗口
 
 点开始后客户端主窗口最小化，控制条按设置显示。主持人可以随时从任务栏调回主窗口。停止演示或启动失败时，只恢复客户端自己最小化的窗口。启用控制条时，讲完最后一步仍保留演示页面供提问，点停止后返回客户端。
 
 ## 数据位置
 
-客户端数据在 `%APPDATA%/SmartPresales/`：`settings.json`（不含密钥）、`secrets.bin`（加密）、`packs/`、`kb/`、`tts-cache/`、`sessions/`、`models/`、`logs/`、`team-queue.json`（等待上传的演示记录）。
+客户端数据在 `%APPDATA%/SmartPresales/`：`settings.json`（不含密钥）、`secrets.bin`（加密）、`packs/`、`kb/`、`tts-cache/`、`recordings/`、`downloads/`、`sessions/`、`models/`、`logs/`、`team-queue.json`（等待上传的演示记录）。
 
 ## 团队账号
 

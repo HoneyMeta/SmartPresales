@@ -8,16 +8,16 @@ import { noteTurns, withoutTurns, type Turn } from '@smartpresales/core/engine/f
 import { clockPlayback, DemoPlayer } from '@smartpresales/core/engine/player';
 import type { AudioOut } from '@smartpresales/core/engine/types';
 import type { Clip } from '@smartpresales/core/speech/types';
-import type { EncoderJob } from '../shared/encoder.ts';
+import type { EncoderJob, VideoHeight } from '../shared/encoder.ts';
 import type { Runtime } from './runtime.ts';
 import { packImage } from './runtime.ts';
 import { dataDir } from './store.ts';
 import { load, preload } from './windows.ts';
 
-export interface VideoOptions { packId: string; scriptId: string; height: 720 | 1080; /** drawn into the picture */ subtitles: boolean; /** also write an .srt next to the video */ srt: boolean; out: string }
+export interface VideoOptions { packId: string; scriptId: string; height: VideoHeight; /** drawn into the picture */ subtitles: boolean; /** also write an .srt next to the video */ srt: boolean; out: string }
 export interface VideoResult { out: string; ms: number; width: number; height: number; chapters: { id: string; title: string; section: string; start: number }[]; cues: { start: number; end: number; text: string }[]; notes: string[]; problems: string[]; /** JPEG from the first step */ poster?: Uint8Array }
 
-const LEAD = 700, TAIL = 1500;
+const LEAD = 700, TAIL = 1500, QUALITY = 94;
 export async function exportVideo(rt: Runtime, o: VideoOptions): Promise<VideoResult> {
   await rt.prepareVoice(o.packId, o.scriptId);                 // everything on disk first: no waiting for a service while filming
   return rt.exclusive('导出视频', () => rt.tasks.run('export', '导出视频', async (t) => {
@@ -27,6 +27,7 @@ export async function exportVideo(rt: Runtime, o: VideoOptions): Promise<VideoRe
     try {
       const frames: { t: number; at: number; size: number }[] = [], clips: { at: number; clip: Clip }[] = [], marks: { at: number; id: string }[] = [], problems: string[] = [], turns: Turn[] = [];
       let bytes = 0, offset = Infinity;                       // local clock minus capture clock; delays only ever make it larger
+      let before: Buffer | null = null;                       // a page that draws itself anew without any change costs no disk space
       const now = () => performance.now();
       const audio: AudioOut = { play: (clip, onTime) => { clips.push({ at: now(), clip }); return clockPlayback(clip.ms, onTime); } };
       const player = new DemoPlayer({ browser: noteTurns(rt.bridge, turns, now), speech: rt.speech, audio, answerer: null, llm: rt.llm('vision'), image: packImage, settings: () => ({ ...rt.settings.player, rate: 1, subtitles: o.subtitles, pauseOnUserInput: false, answerCard: false }) });
@@ -37,7 +38,7 @@ export async function exportVideo(rt: Runtime, o: VideoOptions): Promise<VideoRe
       });
       const stop = () => void player.stop(); t.signal.addEventListener('abort', stop, { once: true });
       try {
-        await rt.bridge.startCapture((f) => { offset = Math.min(offset, now() - f.t); writeSync(fd, f.data, 0, f.data.length, bytes); frames.push({ t: f.t, at: bytes, size: f.data.length }); bytes += f.data.length; }, { width, height: o.height, quality: 88 });
+        await rt.bridge.startCapture((f) => { offset = Math.min(offset, now() - f.t); if (before?.equals(f.data)) return; before = Buffer.from(f.data); writeSync(fd, f.data, 0, f.data.length, bytes); frames.push({ t: f.t, at: bytes, size: f.data.length }); bytes += f.data.length; }, { width, height: o.height, quality: QUALITY });
         await player.start(pack, o.scriptId, { mode: 'silent', baseUrl: rt.packs.baseUrl(o.packId), opened: true });
         await player.finished();
         await new Promise((r) => setTimeout(r, TAIL));

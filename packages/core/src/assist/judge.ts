@@ -46,15 +46,18 @@ export const JUDGE_OPTIONS = { temperature: 0, maxTokens: 160, json: true } as c
 /** ms after which the same thing is asked once more. These models need less than a second: when nothing has come by then, the connection is
  *  stuck more often than the model is slow, above all with services abroad. Whichever comes first counts. */
 const AGAIN = 900;
-export const judgeWith = (llm: LlmClient, again = AGAIN): Judge => (input, signal) => new Promise((ok, no) => {
-  const ctl = new AbortController(), s = signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal; let open = 0;
-  const go = () => {
+/** `spare`: another service that is asked the second time, also at once when the first one refuses. Without it the same one is asked, and a
+ *  refusal is final. */
+export const judgeWith = (llm: LlmClient, again = AGAIN, spare?: LlmClient): Judge => (input, signal) => new Promise((ok, no) => {
+  const ctl = new AbortController(), s = signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal; let open = 0, second = false;
+  const ask = (from: LlmClient) => {
     open++;
-    llm.chat(judgeMessages(input), { ...JUDGE_OPTIONS, signal: s }).then((r) => readVerdict(r.text, input)).then(
+    from.chat(judgeMessages(input), { ...JUDGE_OPTIONS, signal: s }).then((r) => readVerdict(r.text, input)).then(
       (v) => { clearTimeout(timer); ok(v); ctl.abort(); },
-      (e: unknown) => { if (--open === 0) { clearTimeout(timer); no(e as Error); } });
+      (e: unknown) => { open--; if (spare && !second && !s.aborted) more(); else if (!open) { clearTimeout(timer); no(e as Error); } });
   };
-  const timer = setTimeout(go, again); go();
+  const more = () => { if (second) return; second = true; clearTimeout(timer); ask(spare ?? llm); };
+  const timer = setTimeout(more, again); ask(llm);
 });
 
 const Reply = z.object({ need: z.boolean(), done: z.boolean(), question: z.string().catch(''), quote: z.string().catch(''), confidence: z.coerce.number().min(0).max(1).catch(0.5) });

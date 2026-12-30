@@ -122,7 +122,8 @@
     "7232aadcfb47"
    ],
    "trace-complaint": [
-    "944750f9983c"
+    "944750f9983c",
+    "0ceaee6d690b"
    ],
    "industries": [
     "39f96720ec03",
@@ -215,6 +216,21 @@
    ],
    "report-8d": [
     "ee1f68aac163"
+   ],
+   "current-state": [
+    "a28f657828e5"
+   ],
+   "cnc-direct": [
+    "36456e745cf9"
+   ],
+   "workshops": [
+    "6bda0b439370"
+   ],
+   "first-article-release": [
+    "4f1868d0ef6d"
+   ],
+   "piece-wage": [
+    "b0632cf069d8"
    ]
   },
   "always": [

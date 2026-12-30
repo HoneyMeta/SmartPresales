@@ -7,6 +7,7 @@ import { setPdfjsDir, setVecExtensionPath } from '@smartpresales/core/rag/index'
 import type { AppEvents, EventName } from '../shared/events.ts';
 import { meetingCapture } from './meeting-capture.ts';
 import { WindowAudio } from './audio.ts';
+import { demoFolder } from './demos.ts';
 import { createHandlers, type Handlers } from './handlers.ts';
 import { Log } from './log.ts';
 import { followSystemProxy } from './net.ts';
@@ -73,7 +74,9 @@ async function main() {
     for (const w of [win, bar.window]) if (w && !w.isDestroyed()) w.webContents.send('event', name, data);
   };
   const audio = new WindowAudio(() => win?.webContents ?? null, log.write, () => store.settings.player.rate); store.onChange(() => audio.pace());
-  rt = new Runtime({ store, log, emit, audio, files: { speechWorker: unpacked(join(here, 'speech-worker.js')), embedWorker: unpacked(join(here, 'embed-worker.js')), extensionDir: res('extension', 'packages/extension/dist'), shippedPacks: res('packs', 'packs') }, version: app.getVersion() });
+  // SMARTPRESALES_DEV may name other folders: that is how updates and downloads are tested
+  const feed = (process.env.SMARTPRESALES_DEV && process.env.SMARTPRESALES_UPDATE_URL) || __UPDATE_FEED__;
+  rt = new Runtime({ store, log, emit, audio, files: { speechWorker: unpacked(join(here, 'speech-worker.js')), embedWorker: unpacked(join(here, 'embed-worker.js')), extensionDir: res('extension', 'packages/extension/dist'), shippedPacks: res('packs', 'packs') }, version: app.getVersion(), demos: (process.env.SMARTPRESALES_DEV && process.env.SMARTPRESALES_DEMOS_URL) || demoFolder(feed) });
 
   if (process.env.SMARTPRESALES_DEV) Object.assign(globalThis, { runtime: rt });   // tests/desktop/flow.mjs plays the person at the browser through it
 
@@ -112,8 +115,6 @@ async function main() {
     closing = true; globalShortcut.unregisterAll(); bar.close();
     await Promise.race([rt.stop().then(() => remote.apply(false)), new Promise((r) => setTimeout(r, 6000))]).catch((x) => log.write('退出时出错：' + (x as Error).message));
   };
-  // SMARTPRESALES_DEV may name another folder: that is how the update itself is tested
-  const feed = (process.env.SMARTPRESALES_DEV && process.env.SMARTPRESALES_UPDATE_URL) || __UPDATE_FEED__;
   const updates = new Updates({
     engine: app.isPackaged && feed ? updateEngine(feed, log.write) : null, version: app.getVersion(), feed, installed: installedCopy(),
     busy: () => rt.player.active || !!rt.meetings.active, automatic: () => store.settings.updates.auto,

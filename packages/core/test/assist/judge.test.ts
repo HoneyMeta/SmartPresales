@@ -38,6 +38,20 @@ describe('asking the judge', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(m.chat).toHaveBeenCalledTimes(1);
   });
+  it('goes to the spare service at once when the first one refuses, and to it alone', async () => {
+    const m = model({ after: 5, fail: '402' }), spare = model({ after: 5 });
+    expect((await judgeWith(m.llm, 5000, spare.llm)(said)).need).toBe(true);
+    expect(m.chat).toHaveBeenCalledTimes(1); expect(spare.chat).toHaveBeenCalledTimes(1);
+    const stuck = model({ after: 5000 }), other = model({ after: 5 });
+    expect((await judgeWith(stuck.llm, 20, other.llm)(said)).need).toBe(true); expect(stuck.signals[0]!.aborted).toBe(true);
+    const both = model({ after: 5, fail: '402' }), too = model({ after: 5, fail: '429' });
+    await expect(judgeWith(both.llm, 5000, too.llm)(said)).rejects.toThrow('429'); expect(too.chat).toHaveBeenCalledTimes(1);
+  });
+  it('leaves the spare service alone when the first one answers in time', async () => {
+    const m = model({ after: 5 }), spare = model({ after: 5 });
+    await judgeWith(m.llm, 30, spare.llm)(said); await new Promise((r) => setTimeout(r, 50));
+    expect(spare.chat).not.toHaveBeenCalled();
+  });
   it('stops everything when the caller gives up', async () => {
     const m = model({ after: 5000 }, { after: 5000 }), stop = new AbortController();
     const asked = judgeWith(m.llm, 20)(said, stop.signal);

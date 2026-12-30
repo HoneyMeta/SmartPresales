@@ -10,10 +10,22 @@ import type { Clip, Cue, TtsEngine } from './types.ts';
 /** Raise when the way clips are built changes, so old cache entries are not reused. */
 const FORMAT = 1;
 
+/** A folder with finished clips under the keys their engine gave them. The clips fit only as long as the words and how they are read are unchanged. */
+export interface Recording { dir: string; id: string; signature: string; inlinePinyin?: boolean }
+type Speaker = Pick<TtsEngine, 'id' | 'signature' | 'inlinePinyin'>;
+
+/** The subtitle lines of a text, how they are read out, and the name the clip has on the disk. */
+export function clipLines(e: Speaker, text: string, dict?: Pronunciation[]) {
+  const display = splitCues(text), spoken = display.map((l) => toSpoken(l, dict, e.inlinePinyin) || l);
+  return { display, spoken, key: createHash('sha256').update(JSON.stringify([FORMAT, e.id, e.signature, spoken])).digest('hex').slice(0, 40) };
+}
+
 export interface SpeechOptions {
   cacheDir: string;
   /** engine to use, then the ones to fall back to when it fails; read on every call so settings apply at once */
   engines: () => TtsEngine[];
+  /** recordings that came with a demo, looked at before anything is generated. Read on every call */
+  recordings?: () => Recording[];
   /** a clip fell back to another engine */
   onFallback?: (e: { from: TtsEngine; to: TtsEngine; error: Error }) => void;
   now?: () => number;
@@ -69,35 +81,41 @@ export class SpeechService {
   get engine(): TtsEngine | undefined { return this.opts.engines()[0]; }
   /** What is on disk already does not wake the engine up, and the first new sentence would pay for it. */
   async warm() { await this.engine?.warm?.(); }
-  private key(e: TtsEngine, spoken: string[]) { return createHash('sha256').update(JSON.stringify([FORMAT, e.id, e.signature, spoken])).digest('hex').slice(0, 40); }
   private file(key: string, ext: string) { return join(this.opts.cacheDir, key.slice(0, 2), `${key}.${ext}`); }
   private gate(e: TtsEngine) {
     let g = this.gates.get(e.id);
     if (!g) this.gates.set(e.id, (g = new Gate(e.limits, this.opts.now ?? Date.now, this.opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))));
     return g;
   }
-  private lines(e: TtsEngine, text: string, dict?: Pronunciation[]) {
-    const display = splitCues(text), spoken = display.map((l) => toSpoken(l, dict, e.inlinePinyin) || l);
-    return { display, spoken, key: this.key(e, spoken) };
-  }
-
-  private async cached(key: string, display: string[]): Promise<Clip | null> {
+  private async cached(key: string, display: string[], file = (ext: string) => this.file(key, ext)): Promise<Clip | null> {
     try {
-      const m = JSON.parse(await readFile(this.file(key, 'json'), 'utf8')) as Meta;
+      const m = JSON.parse(await readFile(file('json'), 'utf8')) as Meta;
       if (m.v !== FORMAT || m.cues.length !== display.length) return null;
-      const audio = new Uint8Array(await readFile(this.file(key, m.mime === 'audio/wav' ? 'wav' : 'mp3')));
+      const audio = new Uint8Array(await readFile(file(m.mime === 'audio/wav' ? 'wav' : 'mp3')));
       // the same sounds can carry different subtitles (a pronunciation rule changed only what is read)
       return { key, audio, mime: m.mime, ms: m.ms, cues: m.cues.map((c, i) => ({ ...c, text: display[i]! })), engine: m.engine, cached: true };
     } catch { return null; }
   }
 
+  /** The recording of exactly these words, if a demo brought one. */
+  async recorded(text: string, dict?: Pronunciation[]): Promise<Clip | null> {
+    for (const r of this.opts.recordings?.() ?? []) {
+      const { display, key } = clipLines(r, text, dict), c = display.length ? await this.cached(key, display, (ext) => join(r.dir, `${key}.${ext}`)) : null;
+      if (c) return c;
+    }
+    return null;
+  }
+
   /** True when the clip is on disk already. */
   async has(text: string, dict?: Pronunciation[]): Promise<boolean> {
+    if (await this.recorded(text, dict)) return true;
     const e = this.engine; return !!e && this.cachedBy(e, { text, pronunciations: dict });
   }
-  private cachedBy(e: TtsEngine, r: ClipRequest) { return stat(this.file(this.lines(e, r.text, r.pronunciations).key, 'json')).then(() => true, () => false); }
+  private cachedBy(e: TtsEngine, r: ClipRequest) { return stat(this.file(clipLines(e, r.text, r.pronunciations).key, 'json')).then(() => true, () => false); }
 
   async clip(req: ClipRequest): Promise<Clip> {
+    const ready = await this.recorded(req.text, req.pronunciations);
+    if (ready) return ready;
     const engines = this.opts.engines();
     if (!engines.length) throw new Error('还没有配置语音');
     let first: Error | undefined; const now = this.opts.now ?? Date.now;
@@ -119,7 +137,7 @@ export class SpeechService {
   }
 
   private async make(e: TtsEngine, req: ClipRequest): Promise<Clip> {
-    const { display, spoken, key } = this.lines(e, req.text, req.pronunciations);
+    const { display, spoken, key } = clipLines(e, req.text, req.pronunciations);
     if (!display.length) throw new Error('没有可以朗读的文字');
     const hit = await this.cached(key, display);
     if (hit) return hit;
@@ -160,10 +178,10 @@ export class SpeechService {
   }
 
   /** What generating these texts would cost: characters not on disk yet, a Chinese character counting as two as vendors bill it. */
-  async estimate(texts: string[], dict?: Pronunciation[]): Promise<{ total: number; missing: number; missingChars: number }> {
-    let missing = 0, missingChars = 0; const list = texts.filter((t) => t.trim());
-    for (const t of list) if (!(await this.has(t, dict))) { missing++; for (const c of t) missingChars += c.charCodeAt(0) < 0x2e80 ? 1 : 2; }
-    return { total: list.length, missing, missingChars };
+  async estimate(texts: string[], dict?: Pronunciation[]): Promise<{ total: number; missing: number; missingChars: number; /** spoken by a recording */ recorded: number }> {
+    let missing = 0, missingChars = 0, recorded = 0; const list = texts.filter((t) => t.trim());
+    for (const t of list) if (await this.recorded(t, dict)) recorded++; else if (!(await this.has(t, dict))) { missing++; for (const c of t) missingChars += c.charCodeAt(0) < 0x2e80 ? 1 : 2; }
+    return { total: list.length, missing, missingChars, recorded };
   }
 
   async size(): Promise<{ files: number; bytes: number }> {

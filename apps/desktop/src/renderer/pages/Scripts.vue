@@ -123,12 +123,12 @@ async function dry() { if (dirty.value && !(await saveIt())) return; const keep 
 async function tryStep() { if (dirty.value && !(await saveIt())) return; busy.value = 'step'; const r = await attempt(() => api.tryStep(pack.value!.id, scriptId.value, step.value!.id)); busy.value = ''; if (r) { const i = dryRows.value.findIndex((x) => x.id === r.id); if (i < 0) dryRows.value.push(r); else dryRows.value[i] = r; } }
 async function voice() {
   if (dirty.value && !(await saveIt())) return; const e = await attempt(() => api.estimateVoice(pack.value!.id, scriptId.value)); if (!e) return;
-  if (!e.missing) { await ElMessageBox.alert(`${e.total} 步的语音都已经生成，演示时直接播放，断网也能用。`, '讲解语音'); return; }
+  if (!e.missing) { await ElMessageBox.alert(`${e.total} 段语音都已经有了${e.recorded ? `，其中 ${e.recorded} 段是下载的录音` : ''}，演示时直接播放，断网也能用。`, '讲解语音'); return; }
   const cost = e.free ? '不花钱，生成时间看电脑快慢。' : `约 ${e.missingChars} 个计费字符，由 ${e.engine} 收费。`;
   if (!(await ElMessageBox.confirm(`还有 ${e.missing} 步没有生成语音，${cost}生成过的不会重复收费。`, '生成讲解语音', { confirmButtonText: '生成' }).then(() => true, () => false))) return;
   busy.value = 'voice'; await attempt(() => api.prepareVoice(pack.value!.id, scriptId.value), '讲解语音已生成'); busy.value = '';
 }
-async function hear() { if (step.value?.say) await attempt(async () => { const c = await api.previewVoice(app.settings.voice.script, step.value!.say, pack.value!.id); await playSample(c.audio, c.mime); }); }
+async function hear() { if (step.value?.say) await attempt(async () => { const c = await api.previewVoice(app.settings.voice.script, step.value!.say, pack.value!.id, true); await playSample(c.audio, c.mime); }); }
 
 // ── new scripts ──
 const audienceField = { key: 'audience', label: '讲给谁听', placeholder: '比如：机械加工厂的老板' }, idField = { key: 'id', label: '编号', placeholder: '小写字母、数字、短横线' };

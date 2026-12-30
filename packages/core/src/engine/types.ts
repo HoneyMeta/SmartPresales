@@ -38,7 +38,7 @@ export interface PlayerState {
   index: number;
   total: number;
   section: string;
-  step: { id: string; title: string; say: string; cue?: string; must?: boolean; points: string[]; qa: { q: string; a: string }[] } | null;
+  step: { id: string; title: string; say: string; cue?: string; must?: boolean; points: string[]; qa: { q: string | string[]; a: string }[] } | null;
   next: { id: string; title: string; say: string } | null;
   pointIndex: number;
   subtitle: string;

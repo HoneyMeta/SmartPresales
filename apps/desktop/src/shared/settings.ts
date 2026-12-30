@@ -53,6 +53,10 @@ export interface Settings {
   hideWhileSharing: boolean;
   /** packs shipped with the program are copied once; after that they belong to the user */
   seeded: string[];
+  /** what those copies looked like, to see later whether somebody has changed them */
+  packMarks: Record<string, string>;
+  /** newest list of downloadable demos that was read, and where */
+  demos: { folder: string; serial: number };
   site: { url: string };
   /** look for a new version by itself. Downloading and installing always waits for a click */
   updates: { auto: boolean };
@@ -76,7 +80,7 @@ export const defaults = (): Settings => ({
   hotkeys: { pause: 'Ctrl+Alt+Space', next: 'Ctrl+Alt+Right', prev: 'Ctrl+Alt+Left', stop: 'Ctrl+Alt+Escape', ask: 'Ctrl+Alt+Q' },
   remote: { enabled: false }, showBar: true, barAt: null,
   hideWhileSharing: false,
-  seeded: [], site: { url: '' }, updates: { auto: true }, team: { url: '' }, welcomed: false, greeted: [],
+  seeded: [], packMarks: {}, demos: { folder: '', serial: 0 }, site: { url: '' }, updates: { auto: true }, team: { url: '' }, welcomed: false, greeted: [],
 });
 
 /** Settings from disk laid over the defaults, so new versions add fields without losing old ones. */

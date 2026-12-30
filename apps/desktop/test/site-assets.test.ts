@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { openKnowledgeBase } from '@smartpresales/core/rag/index';
 import { makePack } from '../../../packages/core/test/engine/fake.ts';
 import { KnowledgeReleases, verifyRelease } from '../src/main/knowledge-releases.ts';
+import { packMark, renewCopy } from '../src/main/pack-copy.ts';
 import { forSite } from '../src/main/site-pack.ts';
 import type { WorkspaceClient } from '../src/main/workspace.ts';
 import type { KnowledgeRelease } from '../src/shared/workspace.ts';
@@ -73,5 +74,33 @@ describe('公网演示脚本', () => {
     expect(forSite(step({ do: 'click', target: '#view' }), true).scripts).toHaveLength(0);
     expect(forSite(step({ do: 'click', target: '#save', writes: true }), false).scripts).toHaveLength(0);
     expect(forSite(step({ do: 'click', target: '#view' }), false).scripts).toHaveLength(1);
+  });
+
+  it('练习课只在产品包写明的示范站点出现，换一个站点或者站点只读时照样排除', () => {
+    const pack = makePack([{ id: 'intro', title: '新建客户', actions: [{ do: 'click', target: '#save', writes: true }] }]);
+    pack.scripts[0]!.practice = true;
+    const shown = (own: string | undefined, site: string, dedicated = false) => forSite({ ...pack, manifest: { ...pack.manifest, practiceSite: own } }, dedicated, site).scripts.length;
+    expect(shown('https://practice.example.test', 'https://practice.example.test/k/access')).toBe(1);
+    expect(shown('https://practice.example.test', 'https://customer.example.test')).toBe(0);
+    expect(shown('https://practice.example.test', 'https://practice.example.test', true)).toBe(0);
+    expect(shown(undefined, 'https://practice.example.test')).toBe(0);
+    pack.scripts[0]!.practice = undefined;
+    expect(shown('https://practice.example.test', 'https://practice.example.test')).toBe(0);
+  });
+});
+
+describe('随程序更新产品包', () => {
+  const folder = (text: string) => { const d = mkdtempSync(join(tmpdir(), 'sp-pack-')); mkdirSync(join(d, 'demo/scripts'), { recursive: true }); writeFileSync(join(d, 'demo/pack.yaml'), text); writeFileSync(join(d, 'demo/scripts/a.yaml'), 'id: a\n'); return d; };
+  it('没有动过的换成新的，动过的留着；换行符不同不算动过', async () => {
+    const was = folder('version: 1.0.0\nname: 旧\n'), now = folder('version: 1.1.0\nname: 新\n'), mine = join(was, 'demo'), next = join(now, 'demo');
+    try {
+      const mark = await packMark(mine);
+      writeFileSync(join(mine, 'pack.yaml'), 'version: 1.0.0\r\nname: 旧\r\n'); expect(await packMark(mine)).toBe(mark);
+      writeFileSync(join(mine, 'scripts/a.yaml'), 'id: a\ntitle: 自己改的\n');
+      expect(await renewCopy('demo', next, mine, mark)).toBeNull(); expect(readFileSync(join(mine, 'pack.yaml'), 'utf8')).toContain('旧');
+      writeFileSync(join(mine, 'scripts/a.yaml'), 'id: a\n'); writeFileSync(join(next, 'scripts/b.yaml'), 'id: b\n');
+      expect(await renewCopy('demo', next, mine)).toBeNull();
+      expect(await renewCopy('demo', next, mine, mark)).toBe(await packMark(next)); expect(readdirSync(was)).toEqual(['demo']); expect(readdirSync(join(mine, 'scripts'))).toEqual(['a.yaml', 'b.yaml']);
+    } finally { for (const d of [was, now]) rmSync(d, { recursive: true, force: true }); }
   });
 });

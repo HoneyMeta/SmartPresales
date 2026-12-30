@@ -4,7 +4,7 @@
     <div v-if="pack" class="page-body cols">
       <section class="panel"><header>导出视频</header><div class="panel-body">
         <p class="muted">助手会在演示窗口里把脚本完整走一遍并拍下来，时长和演示一样。期间不要动演示窗口。</p>
-        <Form v-model="v" :fields="[{ key: 'scriptId', label: '脚本', options: scripts }, { key: 'height', label: '清晰度', options: [{ value: '1080', label: '1080p' }, { value: '720', label: '720p，文件更小' }] }]" />
+        <Form v-model="v" :fields="[{ key: 'scriptId', label: '脚本', options: scripts }, { key: 'height', label: '清晰度', options: SIZES }]" />
         <el-checkbox v-model="v.subtitles">字幕直接印在画面上</el-checkbox><el-checkbox v-model="v.srt">另存一份字幕文件（.srt）</el-checkbox>
         <div class="row" style="margin-top: 14px"><el-button type="primary" :loading="busy === 'video'" :disabled="!!busy || !v.scriptId" @click="video">导出 MP4</el-button><span v-if="t" class="muted small ellipsis">{{ t.detail }} {{ t.total ? Math.round((t.done / t.total) * 100) + '%' : '' }}</span></div>
         <div v-if="made" class="made"><b>导出完成</b>，{{ clock(made.ms) }}，{{ made.width }}×{{ made.height }} <button class="link" @click="api.openFolder('file', made.out)">打开所在文件夹</button><p v-for="n in [...made.notes, ...made.problems]" :key="n" class="small warnline">{{ n }}</p></div>
@@ -31,16 +31,18 @@ import type { Lead } from '@smartpresales/core/site/types';
 import { ElMessageBox } from 'element-plus';
 import { computed, reactive, ref, watch } from 'vue';
 import type { Result } from '../../shared/api.ts';
+import type { VideoHeight } from '../../shared/encoder.ts';
 import { api, attempt, clock, when } from '../lib/api.ts';
 import { app, currentPack as pack, save, task } from '../lib/state.ts';
 import Form from '../parts/Form.vue';
 import PackPicker from '../parts/PackPicker.vue';
 
+const SIZES = [{ value: '2160', label: '4K，在 4K 大屏上放' }, { value: '1440', label: '2K，推荐' }, { value: '1080', label: '1080p' }, { value: '720', label: '720p，文件最小' }];
 const scripts = computed(() => (pack.value?.scripts ?? []).map((s) => ({ value: s.id, label: `${s.title}（${s.minutes} 分钟）` })));
-const v = reactive({ scriptId: '', height: '1080', subtitles: true, srt: false }), site = reactive({ ids: [] as string[], url: app.settings.site.url, token: '' }), busy = ref(''), made = ref<Result<'exportVideo'>>(null), result = ref(''), rows = ref<Lead[]>([]), asked = ref(false), t = task('export');
+const v = reactive({ scriptId: '', height: '1440', subtitles: true, srt: false }), site = reactive({ ids: [] as string[], url: app.settings.site.url, token: '' }), busy = ref(''), made = ref<Result<'exportVideo'>>(null), result = ref(''), rows = ref<Lead[]>([]), asked = ref(false), t = task('export');
 watch(() => pack.value?.id, () => { v.scriptId = pack.value?.scripts[0]?.id ?? ''; site.ids = []; }, { immediate: true });
 async function run<T>(name: string, f: () => Promise<T>) { busy.value = name; const r = await attempt(f); busy.value = ''; return r; }
-async function video() { made.value = null; made.value = (await run('video', () => api.exportVideo({ packId: pack.value!.id, scriptId: v.scriptId, height: Number(v.height) as 720 | 1080, subtitles: v.subtitles, srt: v.srt }))) ?? null; }
+async function video() { made.value = null; made.value = (await run('video', () => api.exportVideo({ packId: pack.value!.id, scriptId: v.scriptId, height: Number(v.height) as VideoHeight, subtitles: v.subtitles, srt: v.srt }))) ?? null; }
 const opts = () => ({ packId: pack.value!.id, scriptIds: [...site.ids], height: 1080 as const });
 const told = (b: Result<'buildSite'>, done: string) => { result.value = `${done}：${b.demos.length} 个演示${b.reused ? `，其中 ${b.reused} 个没有改动、沿用上次的视频` : ''}。${b.problems.length ? '注意：' + b.problems.join('；') : ''}`; };
 async function build() { result.value = ''; const b = await run('build', () => api.buildSite(opts())); if (b) told(b, '已生成'); }

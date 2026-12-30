@@ -50,7 +50,8 @@ export async function downloadModel(root: string, m: LocalModel, opts: { onProgr
   await writeFile(join(root, m.dir, 'model.json'), JSON.stringify({ id: m.id, name: m.name, license: m.license }, null, 2));
 }
 
-async function fetchPart(f: typeof fetch, url: string, part: string, file: ModelFile, progress: (n: number, speed: number) => void, signal?: AbortSignal) {
+/** Fetches into `part`, going on where an earlier attempt stopped, and refuses what does not have the expected size and hash. */
+export async function fetchPart(f: typeof fetch, url: string, part: string, file: { size: number; sha256: string }, progress: (n: number, speed: number) => void, signal?: AbortSignal) {
   let have = (await stat(part).catch(() => null))?.size ?? 0;
   if (have > file.size) { await rm(part); have = 0; }
   if (have < file.size) {

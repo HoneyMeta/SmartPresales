@@ -131,6 +131,8 @@ function share(step: Step, first: number, out: { at: number; action?: number }[]
 
 const changesPage = (a: Action) => !['highlight', 'unhighlight', 'wait', 'fetch'].includes(a.do);
 
+const BUSY = '这一步还在操作，做完再点“下一步”';
+
 export class DemoPlayer {
   state: PlayerState = { ...idle };
   private d: PlayerDeps;
@@ -367,6 +369,8 @@ export class DemoPlayer {
     if (this.state.phase === 'answering' || (this.state.phase === 'waiting' && this.state.interruption)) { void this.returnFromQuestion(true); return; }
     if (this.stopped) return;
     if (this.state.phase === 'waiting' && this.goOn) { this.goOn(); return; }
+    // a step of a practice script left half done leaves out a record that the steps after it need
+    if (this.script?.practice && (this.busyActing || (this.state.mode === 'assist' && ['preparing', 'running'].includes(this.state.phase)))) { this.note('info', BUSY); return; }
     this.go(this.i + 1);
   }
   prev() { this.go(this.i - 1); }
@@ -550,7 +554,7 @@ export class DemoPlayer {
       await doLead(); await verify();
       if (step.points.length) await this.showPoint(0);
       if (!this.ring) await this.frame(step, step.actions.length, sig);
-      this.set({ phase: 'waiting' });
+      this.set({ phase: 'waiting', ...(this.state.notice?.text === BUSY ? { notice: null } : {}) });
       await this.waitGoOn();
       return;
     }

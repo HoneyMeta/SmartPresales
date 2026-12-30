@@ -101,7 +101,7 @@ describe('语音服务', () => {
     const s = new SpeechService({ cacheDir: dir, engines: () => [eng({ synth: async () => { await new Promise((r) => setTimeout(r, 40)); return { audio: writeWav(tone(100)), mime: 'audio/wav' }; } })] });
     const ac = new AbortController(), a = s.clip({ text: '好的。', signal: ac.signal }), b = s.clip({ text: '好的。' }); ac.abort();
     await expect(a).rejects.toThrow('已取消'); expect((await b).ms).toBeGreaterThan(50);
-    expect(await s.estimate(['好的。', '没有ab', ''])).toEqual({ total: 2, missing: 1, missingChars: 6 });
+    expect(await s.estimate(['好的。', '没有ab', ''])).toEqual({ recorded: 0, total: 2, missing: 1, missingChars: 6 });
   });
 });
 

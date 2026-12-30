@@ -11,7 +11,8 @@ import { readCurrentPage, refersToPage } from '@smartpresales/core/browser/page-
 import { launchManagedChrome, LaunchError, type ManagedChrome } from '@smartpresales/core/browser/launcher';
 import type { RecordedEvent } from '@smartpresales/core/browser/types';
 import { openPage } from '@smartpresales/core/engine/actions';
-import { DemoPlayer, FILLERS, narration } from '@smartpresales/core/engine/player';
+import { DemoPlayer, FILLERS } from '@smartpresales/core/engine/player';
+import { spokenTexts } from '@smartpresales/core/engine/spoken';
 import { dryRun, ensureLogin, preflight, type CheckItem, type DryStep } from '@smartpresales/core/engine/preflight';
 import { SessionStore } from '@smartpresales/core/engine/session';
 import { scopedKb } from '@smartpresales/core/rag/scoped';
@@ -25,8 +26,6 @@ import type { LlmClient } from '@smartpresales/core/llm/types';
 import { modelOf } from '@smartpresales/core/models/catalog';
 import { allowedHosts, saveScript } from '@smartpresales/core/pack/load';
 import { allSteps, type Pack } from '@smartpresales/core/pack/schema';
-import { speakable } from '@smartpresales/core/rag/answer/verify';
-import { splitSentences } from '@smartpresales/core/rag/text';
 import { createAnswerer, createApiEmbedder, createApiReranker, createLlmOcr, createLocalModels, isModelDir, openKnowledgeBase, type Answerer, type IndexProgress, type KnowledgeBase, type LocalModels, type SourceInput } from '@smartpresales/core/rag/index';
 import { SpeechService } from '@smartpresales/core/speech/service';
 import type { AudioOut } from '@smartpresales/core/engine/types';
@@ -35,6 +34,7 @@ import { assignedModel, defaults, type ModelRef, type Settings, standIns, type V
 import { CodeMaps } from './code-maps.ts';
 import type { Log } from './log.ts';
 import { KnowledgeReleases } from './knowledge-releases.ts';
+import { Demos } from './demos.ts';
 import { PackStore } from './packs.ts';
 import { ProjectStore } from './projects.ts';
 import { dataDir, paths, type Store } from './store.ts';
@@ -54,7 +54,7 @@ export type Emit = <K extends EventName>(name: K, data: AppEvents[K]) => void;
 
 export class Runtime {
   readonly store: Store; readonly log: Log; readonly emit: Emit; readonly files: RuntimeFiles;
-  readonly tasks: Tasks; readonly voices: Voices; readonly bridge: BrowserBridge; readonly packs: PackStore;
+  readonly tasks: Tasks; readonly voices: Voices; readonly bridge: BrowserBridge; readonly packs: PackStore; readonly demos: Demos;
   readonly sessions = new SessionStore(paths.sessions()); readonly projects = new ProjectStore(join(dataDir(), 'projects.json'));
   readonly speech: SpeechService; readonly answerSpeech: SpeechService;
   readonly player: DemoPlayer; readonly trainer: Trainer;
@@ -73,14 +73,19 @@ export class Runtime {
   get film() { return this.selected?.browseOnly ? this.mountedFilm : ''; }
   private scopeVersion = 0;
 
-  constructor(o: { store: Store; log: Log; emit: Emit; files: RuntimeFiles; audio: AudioOut; version: string }) {
+  constructor(o: { store: Store; log: Log; emit: Emit; files: RuntimeFiles; audio: AudioOut; version: string; /** where the downloadable demos are */ demos?: string }) {
     this.store = o.store; this.log = o.log; this.emit = o.emit; this.files = o.files;
     const log = o.log.write;
     this.tasks = new Tasks((t) => { if (t.state === 'error') log(`${t.title}：${t.error}`); o.emit('task', t); }, (s) => o.store.clean(s));
     this.voices = new Voices(o.store, o.files.speechWorker, log);
     this.packs = new PackStore(o.store, o.files.shippedPacks);
+    this.demos = new Demos({
+      folder: o.demos ?? '', version: o.version, recordings: paths.recordings(), parts: paths.downloads(), packs: this.packs,
+      allowed: (id) => !this.restricted && this.packs.allows(id), busy: () => this.player.active || !!this.meetings.active,
+      seen: () => this.settings.demos, note: (demos) => { this.store.update({ demos }); },
+    });
     const fell = (e: { from: { label: string }; error: Error }) => log(`语音 ${e.from.label} 失败，用了备用语音：${e.error.message}`);
-    this.speech = new SpeechService({ cacheDir: paths.voice(), engines: () => this.voices.engines(this.settings.voice.script), onFallback: fell });
+    this.speech = new SpeechService({ cacheDir: paths.voice(), recordings: this.demos.recordings, engines: () => this.voices.engines(this.settings.voice.script), onFallback: fell });
     this.answerSpeech = new SpeechService({ cacheDir: paths.voice(), engines: () => this.voices.engines(this.settings.voice.answer), onFallback: fell });
     this.bridge = createBrowserBridge({ log, minExtensionVersion: '0.3.0' });
     this.kb = openKnowledgeBase({ file: join(paths.kb(), 'knowledge.db'), log });
@@ -223,7 +228,7 @@ export class Runtime {
 
   async start() {
     await this.bridge.start();
-    await this.packs.init();
+    await this.packs.init(); await this.demos.init();
     this.syncTerms(); this.applyModels();
     void this.syncKnowledge().catch((e) => this.log.write('知识库同步：' + (e as Error).message));
     void this.team.start();
@@ -592,9 +597,7 @@ export class Runtime {
   }
   /** Texts of a script that can be spoken in advance. Steps with values looked up during the demo cannot. */
   private spoken(packId: string, scriptId: string) { const p = this.packs.get(packId), s = p.scripts.find((x) => x.id === scriptId); if (!s) throw new Error('脚本不存在');
-    const steps = allSteps(s), said = [...FILLERS, ...[...steps.flatMap((f) => f.step.qa.map((x) => x.a)), ...p.qa.answers.map((x) => x.a), ...p.qa.sensitive.map((x) => x.reply), p.qa.unknownReply].flatMap((a) => splitSentences(speakable(a)))];
-    // the narration first, then the approved answers, sentence by sentence as the player asks for them
-    return { p, texts: [...new Set([...steps.map((f) => narration(f.step, s.readPoints)), ...said])].filter((t) => t.trim() && !/\{[A-Za-z_]\w*\}/.test(t)) }; }
+    return { p, texts: spokenTexts(p, s) }; }
   async estimateVoice(packId: string, scriptId: string) { const { p, texts } = this.spoken(packId, scriptId), e = await this.speech.estimate(texts, p.manifest.pronunciations); return { ...e, engine: this.speech.engine?.label ?? '', slow: !!this.speech.engine?.slow, free: this.settings.voice.script.kind !== 'api' || !!this.speech.engine?.slow }; }
   prepareVoice(packId: string, scriptId: string) {
     return this.tasks.run('voice', '生成讲解语音', async (t) => {
@@ -604,9 +607,9 @@ export class Runtime {
       if (t.signal.aborted) return; if (errors.length) throw new Error(errors[0]);
     });
   }
-  async preview(choice: VoiceChoice, text: string, packId?: string) {
-    const engine = this.voices.engine(choice), s = new SpeechService({ cacheDir: paths.voice(), engines: () => [engine] });
-    const c = await s.clip({ text, strict: true, pronunciations: packId ? this.packs.get(packId).manifest.pronunciations : undefined });
+  async preview(choice: VoiceChoice, text: string, packId?: string, asInDemo = false) {
+    const engine = this.voices.engine(choice), s = new SpeechService({ cacheDir: paths.voice(), engines: () => [engine] }), dict = packId ? this.packs.get(packId).manifest.pronunciations : undefined;
+    const c = (asInDemo ? await this.speech.recorded(text, dict) : null) ?? await s.clip({ text, strict: true, pronunciations: dict });
     return { audio: c.audio, mime: c.mime, ms: c.ms, cues: c.cues };
   }
 

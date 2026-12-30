@@ -15,7 +15,7 @@ export async function launch(dir, env = {}) {
   return { app, win };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { app, win } = await launch(data), shot = async (n) => { if (!only.length || only.includes(n)) { await win.waitForTimeout(350); await win.screenshot({ path: join(out, n + '.png') }); } };
+  const { app, win } = await launch(data), shot = async (n) => { if (!only.length || only.includes(n)) { await win.waitForTimeout(350); if (n === 'set-packs') await win.getByText('正在读取').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {}); await win.screenshot({ path: join(out, n + '.png') }); } };
   await win.setViewportSize({ width: 1360, height: 860 }).catch(() => {});
   if (await win.locator('.veil').count()) { await shot('welcome'); await win.getByText('跳过，直接进入').click(); await win.waitForSelector('.veil', { state: 'detached' }); }
   for (const [name, title] of [['demo', '演示'], ['scripts', '脚本'], ['knowledge', '知识库'], ['delivery', '实施'], ['records', '记录'], ['publish', '发布']]) { await win.locator('.side nav button', { hasText: title }).click(); await shot(name); }

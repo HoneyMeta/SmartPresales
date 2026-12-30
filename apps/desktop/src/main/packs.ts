@@ -1,13 +1,14 @@
 // Product packs in the user's data folder. The ones shipped with the program are copied there once and then belong to the user.
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { scriptMinutes } from '@smartpresales/core/engine/author';
-import { loadPack, PackError, toYaml, type Issue } from '@smartpresales/core/pack/load';
+import { loadPack, PackError, saveQa, toYaml, type Issue } from '@smartpresales/core/pack/load';
 import { allSteps, PackSchema, type Pack, type QaFile } from '@smartpresales/core/pack/schema';
 import type { OwnAnswers } from '../shared/settings.ts';
 import earlier from './earlier-answers.json' with { type: 'json' };
 import { earlierChanges, mergeAnswers, noteChanges, shippedMarks, type Shipped } from './prepared-answers.ts';
+import { addedFiles, newCopy, packMark, renewCopy, replaceCopy } from './pack-copy.ts';
 import { forSite } from './site-pack.ts';
 import { paths, type Store } from './store.ts';
 
@@ -23,6 +24,8 @@ export interface PackSummary {
   issues: Issue[]; error?: string;
 }
 const compare = (a: string, b: string) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
+
+const versionOf = (yaml: string) => /^version:\s*['"]?([\d.]+)/m.exec(yaml)?.[1] ?? '';
 
 /** The first product is the one that is selected when the program starts for the first time. */
 const SHIPPED = ['smartmom', 'smartldar'];
@@ -56,10 +59,15 @@ export class PackStore {
     await mkdir(paths.packs(), { recursive: true });
     for (const id of await readdir(this.shipped).catch(() => [] as string[])) {
       const src = join(this.shipped, id); if (!existsSync(join(src, 'pack.yaml'))) continue;
-      this.shippedVersions.set(id, /^version:\s*['"]?([\d.]+)/m.exec(await readFile(join(src, 'pack.yaml'), 'utf8'))?.[1] ?? '');
-      if (this.store.settings.seeded.includes(id)) continue;
-      if (!existsSync(join(paths.packs(), id))) await cp(src, join(paths.packs(), id), { recursive: true });
-      this.store.update({ seeded: [...this.store.settings.seeded, id] });
+      this.shippedVersions.set(id, versionOf(await readFile(join(src, 'pack.yaml'), 'utf8')));
+      const dest = join(paths.packs(), id), note = (mark: string) => this.store.update({ seeded: [...new Set([...this.store.settings.seeded, id])], packMarks: { ...this.store.settings.packMarks, [id]: mark } });
+      if (this.store.settings.seeded.includes(id)) {
+        const had = await readFile(join(dest, 'pack.yaml'), 'utf8').then(versionOf, () => '');    // nothing there: removed by the user
+        if (had && compare(this.shippedVersions.get(id)!, had) > 0) await renewCopy(id, src, dest, this.store.settings.packMarks[id]).then((mark) => { if (mark) note(mark); }, () => { /* still the old one, and the settings offer the update */ });
+        continue;
+      }
+      const fresh = !existsSync(dest); if (fresh) await cp(src, dest, { recursive: true });
+      note(fresh ? await packMark(dest) : this.store.settings.packMarks[id] ?? '');
     }
     for (const id of this.shippedVersions.keys()) await loadPack(join(this.shipped, id)).then((p) => { this.shippedAnswers.set(id, shippedMarks([p.pack.qa], (earlier as Record<string, Shipped>)[id])); }, () => {});
     await this.reload();
@@ -76,7 +84,8 @@ export class PackStore {
   }
   loaded(id: string): LoadedPack { const p = this.entries().get(id); if (!p) throw new Error(`没有这个产品包：${id}`); if (!this.allows(id)) throw new Error('你的账号没有开通这个产品');
     const x = this.withTeam(id, p);
-    return this.managedUrl(id) ? { ...x, pack: forSite(x.pack, this.browseOnly) } : x;
+    const site = this.managedUrl(id);
+    return site ? { ...x, pack: forSite(x.pack, this.browseOnly, site) } : x;
   }
   /** A site's own pack has its own answers and never takes the common ones. */
   private withTeam(id: string, p: LoadedPack): LoadedPack {
@@ -122,6 +131,41 @@ export class PackStore {
     await rm(dest + '.bak', { recursive: true, force: true }); if (existsSync(dest)) await cp(dest, dest + '.bak', { recursive: true });
     await rm(dest, { recursive: true, force: true }); await cp(src, dest, { recursive: true });
     const packs = this.store.settings.packs; if (packs[id]?.ownAnswers) this.store.update({ packs: { ...packs, [id]: { ...packs[id], ownAnswers: undefined } } });
+    this.store.update({ packMarks: { ...this.store.settings.packMarks, [id]: await packMark(dest) } });
+    await this.reload();
+  }
+  version(id: string) { return this.map.get(id)?.pack.manifest.version ?? ''; }
+  shippedVersion(id: string) { return this.shippedVersions.get(id) ?? '0.0.0'; }
+  /** Whether replacing it would lose something somebody did here. */
+  async edited(id: string) { const dest = join(paths.packs(), id); return existsSync(dest) && (await packMark(dest)) !== this.store.settings.packMarks[id]; }
+  /**
+   * Puts in a downloaded edition. A copy that was changed here is replaced only when somebody agreed to it: the whole of it stays as a backup,
+   * and scripts, documents and answers of their own move into the new one.
+   */
+  async place(id: string, src: string, replace: boolean) {
+    if (!this.allows(id)) throw new Error('你的账号没有开通这个产品');
+    const dest = join(paths.packs(), id); let mark = '', own: OwnAnswers = {};
+    if (!existsSync(dest)) mark = await newCopy(src, dest);
+    else {
+      const renewed = await renewCopy(id, src, dest, this.store.settings.packMarks[id]);
+      if (renewed) mark = renewed;
+      else if (!replace) throw new Error('这个产品包在这台电脑上改过，没有替换');
+      else {
+        const mine = await loadPack(dest).then((p) => p.pack.qa, () => null);        // cannot be read: only the backup is made
+        if (mine) own = this.changed(id, mine);
+        await replaceCopy(src, dest, async (next) => {
+          if (!mine) return;
+          const carry = await addedFiles(dest, src, join(this.shipped, id));
+          for (const f of carry) { await mkdir(dirname(join(next, f)), { recursive: true }); await cp(join(dest, f), join(next, f)); }
+          // a script of their own may use something the new edition no longer has
+          if (carry.length && !(await loadPack(next).then(() => true, () => false))) for (const f of carry) await rm(join(next, f), { force: true });
+          await saveQa(next, mergeAnswers(mine, (await loadPack(next)).pack.qa, own));
+        });
+      }
+    }
+    const s = this.store.settings;
+    // written down even when empty: worked out from the file later, everything the new edition brought would look changed by hand
+    this.store.update({ seeded: [...new Set([...s.seeded, id])], packMarks: { ...s.packMarks, [id]: mark }, packs: { ...s.packs, [id]: { ...s.packs[id], ownAnswers: own } } });
     await this.reload();
   }
   async create(o: { id: string; name: string; baseUrl: string; desc?: string }) {
@@ -132,5 +176,9 @@ export class PackStore {
     for (const d of ['scripts', 'knowledge', 'assets', 'checklists']) await mkdir(join(dir, d), { recursive: true });
     await writeFile(join(dir, 'pack.yaml'), toYaml(m.data)); await this.reload();
   }
-  async remove(id: string) { const dir = join(paths.packs(), id); if (!/^[\w-][\w.-]*$/.test(id) || !this.allows(id) || !existsSync(dir)) return; await rm(dir, { recursive: true, force: true }); await this.reload(); }
+  async remove(id: string) { const dir = join(paths.packs(), id); if (!/^[\w-][\w.-]*$/.test(id) || !this.allows(id) || !existsSync(dir)) return; await rm(dir, { recursive: true, force: true });
+    const s = this.store.settings, { [id]: _, ...packMarks } = s.packMarks;
+    this.store.update({ packMarks, ...(s.packs[id]?.ownAnswers ? { packs: { ...s.packs, [id]: { ...s.packs[id], ownAnswers: undefined } } } : {}) });
+    await this.reload();
+  }
 }

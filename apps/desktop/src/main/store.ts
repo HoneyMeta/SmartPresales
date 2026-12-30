@@ -9,7 +9,7 @@ import { Secrets } from './secrets.ts';
 
 /** Everything the user owns. SMARTPRESALES_DATA moves it, for tests and portable use. */
 export const dataDir = () => process.env.SMARTPRESALES_DATA || join(app.getPath('appData'), 'SmartPresales');
-export const paths = { packs: () => join(dataDir(), 'packs'), kb: () => join(dataDir(), 'kb'), voice: () => join(dataDir(), 'tts-cache'), sessions: () => join(dataDir(), 'sessions'), models: () => process.env.SMARTPRESALES_MODELS || join(dataDir(), 'models'), logs: () => join(dataDir(), 'logs'), chrome: () => join(dataDir(), 'chrome'), videos: () => join(app.getPath('videos'), 'SmartPresales') };
+export const paths = { packs: () => join(dataDir(), 'packs'), kb: () => join(dataDir(), 'kb'), voice: () => join(dataDir(), 'tts-cache'), sessions: () => join(dataDir(), 'sessions'), models: () => process.env.SMARTPRESALES_MODELS || join(dataDir(), 'models'), recordings: () => join(dataDir(), 'recordings'), downloads: () => join(dataDir(), 'downloads'), logs: () => join(dataDir(), 'logs'), chrome: () => join(dataDir(), 'chrome'), videos: () => join(app.getPath('videos'), 'SmartPresales') };
 
 function writeSafe(file: string, data: string | Uint8Array) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file + '.tmp', data); replaceFileSync(file + '.tmp', file); }
 

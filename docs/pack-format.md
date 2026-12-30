@@ -55,6 +55,8 @@ mcp: { url: "http://localhost:8900/mcp" }       # 实施清单自动核对用，
 
 只能打开 `baseUrl` 和 `hosts` 里的网站，其他地址一律拒绝。
 
+会改数据的脚本不会出现在团队登记的客户站点里。专门用来练习的示范站点例外：在 `pack.yaml` 里用 `practiceSite` 写明它的网址，再在脚本开头写 `practice: true`，这个脚本就只在这一个站点里出现。
+
 ## 脚本
 
 脚本分章（`sections`），每章有若干步（`steps`）。

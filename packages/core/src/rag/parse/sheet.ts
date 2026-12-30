@@ -52,15 +52,17 @@ export function sheetBlocks(name: string, rows: string[][], locator: string, mer
   return out.length > 1 ? out : [];
 }
 
-export async function parseXlsx(buf: Uint8Array, signal?: AbortSignal): Promise<ParsedDoc> {
+interface Sheet { name: string; rows: string[][]; /** number of each row in the file, from 1 */ source: number[]; cut: boolean; merged: (i: number) => boolean }
+/** The visible sheets as they are, for those who know what the columns mean. */
+export async function xlsxRows(buf: Uint8Array, signal?: AbortSignal): Promise<{ sheets: Sheet[]; hidden: string[] }> {
   if (buf[0] === 0xd0 && buf[1] === 0xcf) throw new ParseError('打不开：文件有密码保护，或者是旧版 .xls 格式。请去掉密码，用 Excel 另存为 .xlsx 后再添加');
   const wb = new ExcelJS.Workbook();
   try { await wb.xlsx.load(buf as never); } catch { throw new ParseError('打不开：文件不完整或不是 .xlsx 格式'); }
-  const doc: ParsedDoc = { kind: 'xlsx', blocks: [], warnings: [] };
+  const sheets: Sheet[] = [], hidden: string[] = [];
   for (const ws of wb.worksheets) {
     signal?.throwIfAborted();
     // hidden sheets hold cost tables and drop-down lists more often than anything the customer should hear
-    if (ws.state !== 'visible') { doc.warnings.push(`工作表“${ws.name}”是隐藏的，没有收录`); continue; }
+    if (ws.state !== 'visible') { hidden.push(ws.name); continue; }
     const rows: string[][] = [], source: number[] = [];
     ws.eachRow({ includeEmpty: false }, (row, n) => {
       if (row.hidden || rows.length > MAX_ROWS) return;
@@ -70,14 +72,22 @@ export async function parseXlsx(buf: Uint8Array, signal?: AbortSignal): Promise<
       if (r.some(Boolean)) { rows.push(r); source.push(n); }
     });
     if (!rows.length) continue;
-    if (rows.length > MAX_ROWS) { rows.length = MAX_ROWS; doc.warnings.push(`工作表“${ws.name}”行数太多，只收录了前 ${MAX_ROWS} 行`); }
+    const cut = rows.length > MAX_ROWS; if (cut) rows.length = source.length = MAX_ROWS;
     const merged = (i: number) => { const r = ws.getRow(source[i]!); let m = false; r.eachCell({ includeEmpty: false }, (c) => { if (c.isMerged && c.master !== c && (c.master as unknown as { row: number }).row === (c as unknown as { row: number }).row) m = true; }); return m; };
-    doc.blocks.push(...sheetBlocks(ws.name, rows, `工作表“${ws.name}”`, merged));
+    sheets.push({ name: ws.name, rows, source, cut, merged });
+  }
+  return { sheets, hidden };
+}
+export async function parseXlsx(buf: Uint8Array, signal?: AbortSignal): Promise<ParsedDoc> {
+  const { sheets, hidden } = await xlsxRows(buf, signal), doc: ParsedDoc = { kind: 'xlsx', blocks: [], warnings: hidden.map((n) => `工作表“${n}”是隐藏的，没有收录`) };
+  for (const s of sheets) {
+    if (s.cut) doc.warnings.push(`工作表“${s.name}”行数太多，只收录了前 ${MAX_ROWS} 行`);
+    doc.blocks.push(...sheetBlocks(s.name, s.rows, `工作表“${s.name}”`, s.merged));
   }
   return doc;
 }
 
-export function parseCsv(buf: Uint8Array, name: string): ParsedDoc {
+export function csvRows(buf: Uint8Array): string[][] {
   const text = decodeText(buf);
   const first = text.slice(0, 4000).split(/\r?\n/).slice(0, 5).join('\n');
   const sep = [',', '\t', ';', '|'].map((s) => [s, first.split(s).length] as const).sort((a, b) => b[1] - a[1])[0]![0];
@@ -93,6 +103,10 @@ export function parseCsv(buf: Uint8Array, name: string): ParsedDoc {
   }
   row.push(tidy(cur));
   if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+export function parseCsv(buf: Uint8Array, name: string): ParsedDoc {
+  const rows = csvRows(buf);
   const doc: ParsedDoc = { kind: 'csv', blocks: [], warnings: [] };
   if (rows.length > MAX_ROWS) { rows.length = MAX_ROWS; doc.warnings.push(`行数太多，只收录了前 ${MAX_ROWS} 行`); }
   // the sheet name would only repeat the file name

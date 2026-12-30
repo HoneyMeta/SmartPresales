@@ -71,6 +71,8 @@ export async function loadPack(dir: string): Promise<{ pack: Pack; issues: Issue
 
 const targetsOf = (a: Action): Target[] => ('target' in a && a.target ? [a.target] : []);
 const FRAGILE = /:nth-child|:nth-of-type|(^|[\s>])(div|span|td|tr)\s*>\s*(div|span|td|tr)/;
+/** A row counted inside a table that has a name of its own is meant that way: the lines of a form come in a fixed order. */
+const NAMED_ROW = /^(\[data-test[^\]]*\]\s+tr[\w.-]*):nth-child\(\d+\)/;
 /** Things that parse but will go wrong in front of a customer. */
 export async function lintPack(pack: Pack): Promise<Issue[]> {
   const out: Issue[] = [], ids = new Set<string>(), hosts = allowedHosts(pack);
@@ -82,7 +84,7 @@ export async function lintPack(pack: Pack): Promise<Issue[]> {
       const acts = [...step.actions];
       for (const a of acts) {
         if (a.do === 'goto' || a.do === 'fetch') { const h = hostOf(a.url, pack.manifest.baseUrl); if (h && !hostAllowed(h, hosts)) warn(file, step.id, `打开的地址不在允许的域名里：${h}`, 'error'); }
-        for (const t of targetsOf(a)) for (const l of toLocators(t)) if (l.css && FRAGILE.test(l.css)) warn(file, step.id, `定位方式容易失效：${l.css}`);
+        for (const t of targetsOf(a)) for (const l of toLocators(t)) if (l.css && FRAGILE.test(l.css.replace(NAMED_ROW, '$1'))) warn(file, step.id, `定位方式容易失效：${l.css}`);
       }
       if (acts.some((a) => a.writes) && !step.check) warn(file, step.id, '这一步会改数据，但没有写 check，做完不会核对结果');
       if (step.fallbackImage && !(await exists(join(pack.dir, 'assets', step.fallbackImage)))) warn(file, step.id, `找不到兜底图片 assets/${step.fallbackImage}`);

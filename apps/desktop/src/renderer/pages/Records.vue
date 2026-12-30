@@ -5,7 +5,7 @@
       <aside class="panel list"><button v-for="s in list" :key="s.id" :class="{ on: s.id === id }" @click="open(s.id)"><b class="ellipsis">{{ s.customer || s.title }}</b><span class="muted small">{{ when(s.at) }}，{{ Math.max(1, Math.round(s.ms / 60000)) }} 分钟</span><span class="row small"><span v-if="s.questions" class="tag">提问 {{ s.questions }}</span><span v-if="s.unanswered" class="tag warn">待跟进 {{ s.unanswered }}</span></span></button>
         <div v-if="!list.length" class="empty"><h3>还没有演示记录</h3><p>演示结束后会自动出现在这里。</p></div></aside>
       <section v-if="r" class="panel detail">
-        <header><div class="grow"><b class="big">{{ r.meta.title }}</b><span class="muted small"> {{ when(r.meta.at) }}</span></div><el-button @click="attempt(() => api.copySession(id), '已复制')">复制</el-button><el-button @click="attempt(() => api.exportSession(id, 'docx'), (f) => (f ? '已导出' : ''))">导出 Word</el-button><button class="ghost" title="删除记录" @click="remove"><el-icon><Delete /></el-icon></button></header>
+        <header><div class="grow"><b class="big">{{ r.meta.title }}</b><span class="muted small"> {{ when(r.meta.at) }}{{ kept[id] ? `　已存到“${kept[id]}”的档案` : '' }}</span></div><el-button v-if="app.team.user" type="primary" title="把要点和客户的提问存到客户名下，有权限的同事都能看" @click="keeping.draft = demoDraft(r)">存到客户档案</el-button><el-button @click="attempt(() => api.copySession(id), '已复制')">复制</el-button><el-button @click="attempt(() => api.exportSession(id, 'docx'), (f) => (f ? '已导出' : ''))">导出 Word</el-button><button class="ghost" title="删除记录" @click="remove"><el-icon><Delete /></el-icon></button></header>
         <div class="body">
           <div class="row"><el-input v-model="r.meta.customer" placeholder="客户名称" style="width: 220px" @change="(v: string) => update({ customer: v })" /><el-input v-model="r.meta.note" placeholder="备注" class="grow" @change="(v: string) => update({ note: v })" /></div>
           <div class="sum"><template v-if="r.summary"><p class="selectable">{{ r.summary.text }}</p><div class="three"><div v-if="r.summary.interests.length"><h4>关注</h4><ul><li v-for="x in r.summary.interests" :key="x">{{ x }}</li></ul></div><div v-if="r.summary.concerns.length"><h4>顾虑</h4><ul><li v-for="x in r.summary.concerns" :key="x">{{ x }}</li></ul></div><div v-if="r.summary.next.length"><h4>下一步</h4><ul><li v-for="x in r.summary.next" :key="x">{{ x }}</li></ul></div></div></template><template v-else><span class="muted grow">根据客户的提问，整理关注点、顾虑和下一步。</span></template><el-button size="small" :loading="busy" :disabled="!r.questions.length" @click="summarize">{{ r.summary ? '重新整理' : 'AI 整理跟进要点' }}</el-button></div>
@@ -27,6 +27,8 @@ import { ElMessageBox } from 'element-plus';
 import { computed, onUnmounted, ref } from 'vue';
 import { api, attempt, clock, on, when } from '../lib/api.ts';
 import { app, go } from '../lib/state.ts';
+import { demoDraft } from '../../shared/crm.ts';
+import { keeping, kept } from '../lib/crm.ts';
 
 const list = ref<SessionMeta[]>([]), id = ref(''), r = ref<SessionReport | null>(null), busy = ref(false), bad = computed(() => r.value?.steps.filter((s) => s.degraded) ?? []);
 async function load() { list.value = await api.sessions(); const next = list.value.find((s) => s.id === id.value) ?? list.value[0]; if (next) await open(next.id); else r.value = null; }

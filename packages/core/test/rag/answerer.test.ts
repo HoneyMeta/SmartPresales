@@ -88,7 +88,7 @@ describe('再看预设答案', () => {
     for (const q of ['一台终端最少登录几个人', '一台打印机最多登录几个人', '断网了还能不能用打印机']) expect((await ask(other, q)).kind, q).not.toBe('fixed');
   });
   it('当前步骤准备的问题优先', async () => {
-    const a = await ask(fakeLlm({}), '这个颜色代表什么', { context: { step: '工单看板', qa: [{ q: '这个颜色代表什么？', a: '红色是超期，绿色是正常。' }] } });
+    const a = await ask(fakeLlm({}), '这个颜色代表什么', { context: { step: '工单看板', qa: [{ q: ['颜色是什么意思', '这个颜色代表什么？'], a: '红色是超期，绿色是正常。' }] } });
     expect(a).toMatchObject({ kind: 'fixed', text: '红色是超期，绿色是正常。' });
     expect(a.sources[0]!.title).toBe('工单看板');
   });

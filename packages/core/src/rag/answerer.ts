@@ -304,7 +304,7 @@ class Ask {
 
   // ───────────── prepared answers ─────────────
   private prepared(): Prepared[] {
-    const step = (this.o.context?.qa ?? []).map((x, i) => ({ id: `step-${i + 1}`, title: this.o.context?.step ?? '本页常见问题', q: [x.q], a: x.a }));
+    const step = (this.o.context?.qa ?? []).map((x, i) => ({ id: `step-${i + 1}`, title: this.o.context?.step ?? '本页常见问题', q: [x.q].flat(), a: x.a }));
     return [...step, ...(this.o.qa?.answers ?? []).map((x) => ({ id: x.id, title: '标准答案', q: x.q, a: x.a }))].filter((x) => x.a.trim() && x.q.some((q) => q.trim()));
   }
   private sayPrepared(e: Prepared): Answer { return this.say('fixed', speakable(e.a), [{ n: 1, title: e.title, path: [], uri: `qa:${e.id}`, quote: clip(e.q[0]!, 120) }], 1); }

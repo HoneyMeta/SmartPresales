@@ -3,10 +3,10 @@ import type { LlmClient } from '@smartpresales/core/llm/types';
 import { createLlm } from '@smartpresales/core/llm/client';
 import type { Judge, Verdict } from '@smartpresales/core/assist/judge';
 import { basename, extname } from 'node:path';
-import { FILE_LIMIT, MATERIAL_TYPES, type CustomerInput, type NewAccount, type PoolEntry, type Site, type SiteInput, type Workspace, type Selection, type LoginScope, type LoginChoice, type SiteLogin, type LoginInput, type KnowledgeRelease } from '../shared/workspace.ts';
+import { FILE_LIMIT, MATERIAL_TYPES, type CustomerInput, type NewAccount, type PoolEntry, type Site, type SiteInput, type Workspace, type Selection, type LoginScope, type LoginChoice, type SiteLogin, type LoginInput, type KnowledgeRelease, type Material } from '../shared/workspace.ts';
 import type { Team } from './team.ts';
 
-const key = (s: string) => {
+export const key = (s: string) => {
   if (typeof s !== 'string' || !/^[a-z0-9_-]{1,120}$/i.test(s)) throw new Error('编号不正确');
   return s;
 };
@@ -49,10 +49,10 @@ export class WorkspaceClient {
     const now = this.team.authorization();
     if (this.auth.token !== now.token || this.auth.id !== now.id || this.auth.role !== now.role || this.auth.base !== now.base) throw new Error('账号已切换，请重试');
   }
-  private staff(admin = false) {
+  protected staff(admin = false) {
     if (this.auth.role === 'customer' || (admin && this.auth.role !== 'admin')) throw new Error('没有管理权限');
   }
-  private async request(path: string, method: 'GET' | 'POST' | 'PUT', body?: unknown, timeout = 25_000, signal?: AbortSignal) {
+  protected async request(path: string, method: 'GET' | 'POST' | 'PUT', body?: unknown, timeout = 25_000, signal?: AbortSignal) {
     this.verify();
     const binary = body instanceof Blob;
     const headers = { Authorization: 'Bearer ' + this.auth.token, ...(body === undefined ? {} : { 'content-type': binary ? 'application/octet-stream' : 'application/json' }) };
@@ -66,7 +66,7 @@ export class WorkspaceClient {
     }
     return r;
   }
-  private async json<T>(path: string, body?: unknown, timeout?: number): Promise<T> {
+  protected async json<T>(path: string, body?: unknown, timeout?: number): Promise<T> {
     const r = await this.request(path, body === undefined ? 'GET' : 'POST', body, timeout);
     const result = await r.json().catch(() => { throw new Error('工作台返回了无法识别的数据'); });
     this.verify();
@@ -135,26 +135,30 @@ export class WorkspaceClient {
   async pool(id: string, o: PoolEntry) { this.staff(true); await this.json('/sites/' + key(id) + '/pool', o); }
   async saveCustomer(c: CustomerInput) {
     this.staff();
-    const { id, name, contact, notes, siteId, username, expiresAt, dailyLimit } = c;
-    return this.json<NewAccount>('/customers', { id, name, contact, notes, siteId, username, expiresAt, dailyLimit }, 90_000);
+    const { id, name, contact, notes, siteId, username, expiresAt, dailyLimit, crm } = c;
+    return this.json<NewAccount>('/customers', { id, name, contact, notes, siteId, username, expiresAt, dailyLimit, ...(crm ? { crm: key(crm) } : {}) }, 90_000);
   }
   async issue(id: string) { this.staff(); return this.json<NewAccount>('/customers/' + key(id) + '/issue', {}, 90_000); }
   async publish(id: string, published: boolean) { this.staff(); await this.json('/files/' + key(id) + '/publish', { published }); }
-  async upload(customerId: string, file: string, data: Blob) {
+  /** Asks for a place at `where`, sends the file there and has it checked. */
+  protected async put(where: string, file: string, data: Blob, mark: object, signal?: AbortSignal) {
     this.staff();
+    const within = (ms: number) => signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
     if (!data.size || data.size > FILE_LIMIT || !MATERIAL_TYPES.includes(extname(file).slice(1).toLowerCase())) throw new Error('请选择支持的资料类型，大小不超过 256 MB');
-    const slot = await this.json<{ id: string; url: string | null; headers: Record<string, string> }>('/files', { customerId, name: basename(file), size: data.size, published: false });
+    const slot = await this.json<{ id: string; url: string | null; headers: Record<string, string> }>(where, { ...mark, name: basename(file), size: data.size, published: false });
     const path = '/files/' + key(slot.id);
     if (slot.url) {
       // Never forward team credentials or follow redirects to another upload host.
-      const r = await fetch(signedUrl(slot.url), { method: 'PUT', redirect: 'error', headers: slot.headers, body: data, signal: AbortSignal.timeout(900_000) })
+      const r = await fetch(signedUrl(slot.url), { method: 'PUT', redirect: 'error', headers: slot.headers, body: data, signal: within(900_000) })
         .catch(() => { throw new Error('资料未能上传，请重试'); });
       if (!r.ok) throw new Error('上传地址失效或文件服务不可用，请重试');
-    } else await this.request(path, 'PUT', data, 900_000);
+    } else await this.request(path, 'PUT', data, 900_000, signal);
     await this.json(path + '/complete', {});
   }
-  async download(id: string) {
-    const f = (await this.manifest()).files.find((x) => x.id === id);
+  /** `customerId`: from the file of a customer. A trial account names none, it only has its own. */
+  async download(id: string, customerId?: string) {
+    const from = customerId ? await this.json<{ files: Pick<Material, 'id' | 'name' | 'size'>[] }>('/crm/customers/' + key(customerId)) : await this.manifest();
+    const f = from.files.find((x) => x.id === id);
     if (!f || !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > FILE_LIMIT || !MATERIAL_TYPES.includes(extname(f.name).slice(1).toLowerCase())) throw new Error('资料已撤回或无法下载');
     let r = await this.request('/files/' + key(id) + '/download', 'GET', undefined, 900_000);
     if (r.status === 302) {

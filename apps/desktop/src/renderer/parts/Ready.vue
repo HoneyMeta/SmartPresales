@@ -46,8 +46,8 @@ const items = computed(() => [page.value, speech.value, answers.value, help.valu
 onMounted(look); watch(() => app.browser.connected, look);
 </script>
 <style scoped>
-.ready { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--sp-hairline); }
-li { display:flex; gap:9px; padding:11px 8px 11px 18px; min-width:0; } li + li { border-left:1px solid var(--sp-hairline); padding-left:14px; }
+.ready { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); overflow:hidden; border-top:1px solid var(--sp-hairline); }
+li { display:flex; gap:9px; padding:11px 8px 11px 18px; min-width:0; } li + li { box-shadow:-1px 0 var(--sp-hairline); padding-left:14px; }
 .dot { margin-top:6px; } li > div { min-width:0; flex:1; line-height:1.5; }
 b { font-weight:600; font-size:13px; margin-right:8px; } .link { font-size:12.5px; }
 span { display:block; font-size:12.5px; color:var(--sp-text-3); } .lacks span { color:var(--sp-warn-ink); }

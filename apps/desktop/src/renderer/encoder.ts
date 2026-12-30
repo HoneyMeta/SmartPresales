@@ -1,12 +1,12 @@
 // Hidden page that turns the filmed frames and the voice clips into an MP4 with the browser's own encoders.
 import { AudioBufferSource, canEncodeAudio, canEncodeVideo, CanvasSource, Mp4OutputFormat, Output, StreamTarget } from 'mediabunny';
-import type { EncoderApi } from '../shared/encoder.ts';
+import { videoBitrate, type EncoderApi } from '../shared/encoder.ts';
 
 const enc = (window as unknown as { encoder: EncoderApi }).encoder, notes: string[] = [];
 const RATE = 48000, BLOCK = 10;                               // sound is mixed ten seconds at a time
 
 async function run() {
-  const job = await enc.job(), seconds = job.ms / 1000, total = Math.ceil(seconds * job.fps), vbr = job.height >= 1080 ? 4_500_000 : 2_500_000;
+  const job = await enc.job(), seconds = job.ms / 1000, total = Math.ceil(seconds * job.fps), vbr = videoBitrate(job.height);
   const video = (await canEncodeVideo('avc', { width: job.width, height: job.height, bitrate: vbr })) ? 'avc' : (await canEncodeVideo('vp9', { width: job.width, height: job.height, bitrate: vbr })) ? 'vp9' : null;
   if (!video) throw new Error('这台电脑没有可用的视频编码器');
   if (video !== 'avc') notes.push('这台电脑不能编码 H.264，视频用了 VP9，微信和旧播放器可能打不开');

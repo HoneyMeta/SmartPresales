@@ -126,7 +126,7 @@ export interface Answer {
 export interface AskOptions {
   history?: ChatMessage[];
   /** what is on screen right now: script step title, narration and its prepared questions */
-  context?: { page?: import('../browser/page-evidence.ts').PageEvidence; step?: string; say?: string; qa?: { q: string; a: string }[] };
+  context?: { page?: import('../browser/page-evidence.ts').PageEvidence; step?: string; say?: string; qa?: { q: string | string[]; a: string }[] };
   qa?: QaFile;
   productName?: string;
   /** full sentences as soon as they are final, so the voice can start early */

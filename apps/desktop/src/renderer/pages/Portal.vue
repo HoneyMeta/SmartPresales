@@ -32,7 +32,7 @@
           </div>
         </section>
         <div class="body">
-          <Materials :files="data.files" :customer-id="account.id" :customer-name="account.name" @refresh="refresh" />
+          <Materials :files="data.files" :customer-id="account.id" />
           <section class="panel ask">
             <header><b class="grow">产品问答</b><span class="muted small">今日剩余 <strong>{{ quota.remaining }}</strong> / {{ quota.limit }} 次</span></header>
             <div class="panel-body">

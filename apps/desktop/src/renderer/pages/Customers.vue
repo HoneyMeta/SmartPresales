@@ -1,281 +1,140 @@
 <template>
   <div class="page">
     <div class="page-head">
-      <div class="grow"><h1>客户工作台</h1><p>{{ client ? '准备演示、查看资料和管理试用账号。' : '客户名单默认收起，选择后只显示当前客户的资料。' }}</p></div>
-      <el-button :icon="Refresh" :loading="loading" @click="refresh">刷新</el-button>
-      <el-button :icon="Plus" :disabled="pending" type="primary" @click="edit()">新建客户</el-button>
+      <div class="grow"><h1>客户工作台</h1><p>{{ file ? '资料、会议、问过的问题和试用都在客户名下。' : '每个客户一份档案，负责人和协作员工都能上传、下载。' }}</p></div>
+      <el-button :icon="Refresh" :loading="loading" @click="refresh">刷新</el-button><el-button :icon="Plus" type="primary" @click="edit()">新建客户</el-button>
     </div>
-    <div class="page-body">
-      <el-alert v-if="error" :title="error" type="warning" :closable="false" />
-      <el-skeleton v-else-if="!data" animated />
-      <template v-else>
-        <template v-if="!client">
-          <section class="start">
-            <h2>{{ nav.arg === 'choose' ? '选择本次演示的客户' : '准备一场产品演示' }}</h2>
-            <p>选择客户，载入对应的站点、登录账号和讲解脚本。</p>
-            <el-button type="primary" size="large" :icon="OfficeBuilding" @click="list = true">选择客户</el-button>
-          </section>
+    <div class="page-body cols" :class="{ alone: !listed }">
+      <aside v-if="listed" class="panel names">
+        <div class="find"><el-input v-model="search" placeholder="搜索客户" clearable :prefix-icon="Search" /><button class="ghost" title="收起名单。共享屏幕前收起，别的客户不会露出来" @click="listed = false"><el-icon><DArrowLeft /></el-icon></button></div>
+        <div class="scroll">
+          <button v-for="c in shown" :key="c.id" :class="{ on: c.id === book.customer }" @click="open(c.id)"><b class="ellipsis">{{ c.name }}</b><span class="muted small ellipsis">{{ [c.industry, c.access === 'use' ? '协作 · ' + c.ownerName : admin ? c.ownerName : '', c.archived ? '已归档' : ''].filter(Boolean).join(' · ') || when(c.updatedAt) }}</span><i v-if="c.pending && c.access === 'manage'" class="num" :title="c.pending + ' 个问题等着整理'">{{ c.pending }}</i></button>
+          <p v-if="list && !shown.length" class="muted none">{{ search ? '没有匹配的客户' : '还没有客户，点右上角新建' }}</p><el-skeleton v-if="!list && !error" animated class="none" />
+        </div>
+        <button v-if="archived" class="link small past" @click="past = !past">{{ past ? '不看已归档的' : `已归档 ${archived} 个` }}</button>
+      </aside>
+      <div class="scroll main">
+        <el-alert v-if="error" :title="error" type="warning" :closable="false" />
+        <template v-else-if="!book.customer">
+          <section class="start"><h2>{{ nav.arg === 'choose' ? '选择本次演示的客户' : '准备一场产品演示' }}</h2><p>选择客户，查看资料和以前问过的问题，再从“演示和试用”开始讲解。</p><el-button v-if="!listed" type="primary" size="large" :icon="OfficeBuilding" @click="listed = true">打开客户名单</el-button></section>
           <section class="tools panel">
-            <header>会前准备</header>
-            <button @click="go('meeting')"><el-icon><Microphone /></el-icon><span><b>会议助理</b><small>实时转写、记录和回答建议</small></span><el-icon><ArrowRight /></el-icon></button>
-            <button @click="go('knowledge')"><el-icon><Collection /></el-icon><span><b>知识库</b><small>查阅产品资料，试问业务问题</small></span><el-icon><ArrowRight /></el-icon></button>
-            <button @click="resources.open = true"><el-icon><Download /></el-icon><span><b>模型与知识库</b><small>检查语音识别模型和更新</small></span><el-icon><ArrowRight /></el-icon></button>
+            <button @click="go('meeting')"><el-icon><Microphone /></el-icon><span><b>会议助理</b><small>实时转写、记录和回答建议</small></span></button>
+            <button @click="go('questions')"><el-icon><ChatDotSquare /></el-icon><span><b>客户问题库</b><small>客户都问什么，该怎么答</small></span></button>
+            <button @click="resources.open = true"><el-icon><Download /></el-icon><span><b>模型与知识库</b><small>检查语音识别模型和更新</small></span></button>
           </section>
         </template>
+        <el-skeleton v-else-if="!file" animated />
         <template v-else>
-          <section class="panel summary" :class="{ food: site?.pack === 'smartmom-food' }">
-            <div class="row">
-              <h2>{{ client.name }}</h2><button class="link" :disabled="pending || !!app.meeting" @click="list = true">切换客户</button><div class="grow" />
-              <el-button :icon="Edit" :disabled="pending" @click="edit(client)">编辑客户</el-button>
-              <el-button v-if="app.selected" :disabled="pending || !!app.meeting" @click="release">退出客户空间</el-button>
-            </div>
-            <div class="info">
-              <div><label>对接人及联系方式</label><span>{{ client.contact || '暂未填写' }}</span></div>
-              <div><label>试用到期时间</label><span>{{ timeOf(client.expiresAt) }}</span></div>
-              <div><label>每日问答额度</label><span>{{ client.dailyLimit }} 次</span></div>
-            </div>
-            <details><summary>内部记录</summary><p class="selectable">{{ client.notes || '暂无内部记录' }}</p></details>
+          <section class="summary" :class="{ food: food }">
+            <div class="row"><h2>{{ file.customer.name }}</h2><span v-if="file.customer.archived" class="tag">已归档</span><span v-if="file.customer.access === 'use'" class="tag">协作</span><span class="grow" />
+              <el-button v-if="!listed" :icon="OfficeBuilding" :disabled="!!app.meeting" @click="listed = true">客户名单</el-button><el-button v-if="active" :disabled="!!app.meeting" title="关掉这个客户的演示站点" @click="release">退出客户空间</el-button>
+              <el-dropdown v-if="file.customer.access === 'manage'" trigger="click" @command="act"><el-button :icon="MoreFilled" title="更多" /><template #dropdown><el-dropdown-menu><el-dropdown-item command="edit">修改基本情况</el-dropdown-item><el-dropdown-item command="archive">{{ file.customer.archived ? '恢复' : '归档' }}</el-dropdown-item><el-dropdown-item v-if="admin" command="delete" divided>删除客户</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div>
+            <p>{{ [file.customer.industry, '负责人 ' + file.customer.ownerName, file.customer.contact].filter(Boolean).join('　') }}</p>
+            <nav role="tablist"><button v-for="t in tabs" :key="t.id" role="tab" :aria-selected="book.tab === t.id" :class="{ on: book.tab === t.id }" @click="book.tab = t.id">{{ t.name }}<i v-if="t.n" class="num">{{ t.n }}</i></button></nav>
           </section>
-          <section class="stage panel">
-            <header>
-              <el-icon :size="19"><Monitor /></el-icon>
-              <span>演示站点</span>
-              <RelaySettings ref="relay" />
-              <span class="grow" />
-              <span v-if="site?.enabled" class="tag ok">{{ site.local ? '本地' : '公网' }}{{ site.browseOnly ? ' · 只读讲解' : '' }}</span>
-            </header>
-            <div class="setup">
-              <div class="site">
-                <h2>{{ site?.name || '当前站点不可用' }}</h2>
-                <p class="muted">{{ product ? product.name + ' · ' + product.scripts.length + ' 套脚本' : preparing ? '正在加载演示资源…' : site?.enabled ? '可打开站点，讲解需要安装匹配的产品包' : '请检查站点授权' }}</p>
-              </div>
-              <div v-if="site?.enabled" class="login">
-                <label>网站登录账号</label>
-                <SiteAccounts :key="client.id + site.id" :refreshed="updated" :site="site" :customer="client" :disabled="!!busy" @change="changeLogin" @loading="v => loadingLogins = v" />
-              </div>
-            </div>
-            <Ready v-if="site?.enabled && product" :pack="site.pack" @answers="relay?.show()" />
-            <div v-if="site?.enabled" class="actions row wrap">
-              <el-button type="primary" size="large" :icon="VideoPlay" :disabled="pending" :loading="busy === 'demo' || preparing" title="选脚本，助手操作和讲解；可以同时记录会议" @click="launch('demo')">进入演示</el-button>
-              <el-button size="large" :icon="Connection" :disabled="pending" :loading="busy === 'open'" title="只打开网站，自己操作，不讲解" @click="launch('open')">{{ login ? '自动登录并打开' : '打开站点' }}</el-button>
-              <el-button size="large" :icon="Microphone" :disabled="!app.selected || pending" title="只记录会议和回答提问，不讲解" @click="go('meeting')">只开会议助理</el-button>
-              <span class="grow" />
-              <template v-if="site.browseOnly">
-                <el-button v-if="app.selected?.film" :icon="Film" :disabled="pending" @click="attempt(() => api.siteFilm(false))">播放完整讲解</el-button>
-                <el-button v-if="app.selected?.film" :icon="Download" :disabled="pending" @click="attempt(() => api.siteFilm(true), done => done ? '已导出讲解视频' : '')">导出视频</el-button>
-              </template>
-              <template v-else>
-                <el-button :icon="VideoCamera" :disabled="pending" @click="launch('record')">录制操作</el-button>
-                <el-button :icon="Download" :disabled="pending" @click="launch('publish')">导出视频</el-button>
-              </template>
-            </div>
-            <SiteOpening v-if="busy === 'open'" :login="!!login" />
+          <CustomerAbout v-if="book.tab === 'about'" :key="file.customer.id" :detail="file" @refresh="refresh" @edit="edit(file.customer)" @go="(t) => book.tab = t" />
+          <CustomerFiles v-else-if="book.tab === 'files'" :key="file.customer.id" :files="file.files" :customer="file.customer" @refresh="refresh" />
+          <section v-else-if="book.tab === 'questions'" class="panel">
+            <header><el-input v-model="words" placeholder="搜索" clearable :prefix-icon="Search" class="words" /><span class="grow" /><QuestionImport :customer-id="file.customer.id" :disabled="file.customer.archived" @done="refresh" /><el-button type="primary" :icon="Plus" :disabled="file.customer.archived" @click="asking = { customerId: file.customer.id }">加一个</el-button></header>
+            <div v-if="!file.questions.length" class="empty"><h3>还没有问题</h3><p>会后从会议记录里勾选，或者在这里手工加、从 Excel 导入。负责人整理以后，新同事就能在“客户问题库”里学。</p></div><p v-else-if="!asked.length" class="empty">没有匹配的问题</p>
+            <QuestionList :items="asked" :topics="topicsOf(file.questions)" @refresh="refresh" />
           </section>
-          <div class="bottom">
-            <Materials :key="client.id" :files="data.files" :customer-id="client.id" :customer-name="client.name" staff @refresh="refresh" />
-            <section class="panel accounts">
-              <header>账号与授权</header>
-              <div><label>售前智能体账号</label><b>{{ client.username }}</b></div>
-              <div><label>网站账号发放</label><b>{{ client.websiteUser || (client.status === 'manual' ? '在演示站点管理账号' : '待开通') }}</b></div>
-              <p v-if="client.status === 'pending'" class="muted small">网站账号尚未发放，请先确认接口或补充可用账号。</p>
-              <el-button v-if="client.status === 'pending'" :loading="busy === 'issue'" @click="issue">重试开通</el-button>
-            </section>
-          </div>
+          <CustomerVisits v-else-if="book.tab === 'visits'" :key="file.customer.id" :visits="file.meetings" :customer="file.customer" @refresh="refresh" />
+          <CustomerStage v-else-if="data" :key="file.customer.id" :customer="file.customer" :others="(list ?? []).filter((c) => c.id !== file?.customer.id && c.access === 'manage' && !c.archived)" :data="data" :updated="updated" @refresh="refresh" />
         </template>
-      </template>
-    </div>
-    <el-drawer v-model="list" size="390px" title="选择客户" destroy-on-close @closed="search = ''">
-      <el-input v-model="search" placeholder="搜索名称或账号" clearable :prefix-icon="Search" />
-      <div class="picker">
-        <button v-for="c in matches" :key="c.id" class="row" @click="choose(c.id)">
-          <b class="grow ellipsis">{{ c.name }}</b><span>{{ c.username }}</span>
-        </button>
-        <p v-if="!matches.length" class="muted">{{ search ? '没有匹配的客户' : '尚无可选客户，请先新建客户' }}</p>
       </div>
-    </el-drawer>
-    <el-dialog v-model="editing" :title="form.id ? '编辑客户' : '新建客户'" width="580" top="6vh" destroy-on-close :close-on-click-modal="false">
+    </div>
+    <el-dialog v-model="editing" :title="form.id ? '修改基本情况' : '新建客户'" width="560" top="8vh" destroy-on-close :close-on-click-modal="false">
       <el-form label-position="top" @submit.prevent="save">
-        <div class="two">
-          <el-form-item label="客户名称" required><el-input v-model="form.name" maxlength="40" /></el-form-item>
-          <el-form-item label="售前智能体登录名" required><el-input v-model="form.username" :disabled="!!form.id" autocomplete="off" placeholder="支持中文、字母、数字" /></el-form-item>
-        </div>
+        <div class="two"><el-form-item label="客户名称" required><el-input v-model="form.name" maxlength="40" /></el-form-item><el-form-item label="行业"><el-input v-model="form.industry" maxlength="40" placeholder="比如：食品加工" /></el-form-item></div>
+        <p v-if="twin" class="small twin">已经有一个叫“{{ twin.name }}”的客户，负责人是{{ twin.ownerName }}。</p>
         <el-form-item label="对接人及联系方式"><el-input v-model="form.contact" maxlength="160" /></el-form-item>
-        <el-form-item label="试用站点" required>
-          <el-select v-model="form.siteId" :disabled="locked" placeholder="从可用公网试用站中选择">
-            <el-option v-for="s in choices" :key="s.id" :label="s.name + ' · ' + siteModes[s.mode]" :value="s.id" />
-          </el-select>
-          <span v-if="!choices.length">没有可分配的站点，请联系管理员。</span>
-        </el-form-item>
-        <div class="two">
-          <el-form-item label="到期时间" required><el-date-picker v-model="until" type="datetime" :disabled="locked" :clearable="false" /></el-form-item>
-          <el-form-item label="每日问答次数"><el-input-number v-model="form.dailyLimit" :min="0" :max="10000" :precision="0" /></el-form-item>
-        </div>
-        <p v-if="locked" class="muted small">网站账号已经发放，调整站点或有效期请先联系管理员。</p>
-        <el-form-item label="内部记录（客户不可见）"><el-input v-model="form.notes" type="textarea" maxlength="4000" :rows="2" /></el-form-item>
+        <el-form-item label="内部记录（客户看不到）"><el-input v-model="form.notes" type="textarea" maxlength="4000" :autosize="{ minRows: 3, maxRows: 10 }" placeholder="规模、现在用什么系统、谁拍板、关心什么" /></el-form-item>
       </el-form>
-      <template #footer><el-button @click="editing = false">取消</el-button><el-button type="primary" :loading="busy === 'save'" :disabled="!form.name.trim() || !form.username.trim() || !form.siteId" @click="save">{{ form.id ? '保存' : '创建并生成账号' }}</el-button></template>
+      <p v-if="!form.id" class="muted small">先建档案，不会生成账号。要给客户试用时，再到“演示和试用”里开通。</p>
+      <template #footer><el-button @click="editing = false">取消</el-button><el-button type="primary" :loading="saving" :disabled="!form.name.trim()" @click="save">保存</el-button></template>
     </el-dialog>
-    <el-dialog :model-value="!!created" title="账号已生成" :close-on-click-modal="false" width="495" destroy-on-close @close="created = null">
-      <template v-if="created">
-        <el-alert type="warning" :closable="false" title="智能体初始密码只展示一次。网站密码可在“管理账号”中查看。" />
-        <el-button v-if="!reveal" class="reveal" @click="reveal = true">确认已停止共享，查看账号</el-button>
-        <div v-else class="credentials selectable">
-          <p>智能体账号　{{ created.customer.username }}</p>
-          <p v-if="created.password">初始密码　<code>{{ created.password }}</code></p>
-          <hr />
-          <template v-if="created.websitePassword"><p>网站账号　{{ created.customer.websiteUser }}</p><p>网站密码　<code>{{ created.websitePassword }}</code></p></template>
-          <p v-else>{{ created.customer.status === 'manual' ? '沿用现有网站账号，未修改网站密码。' : '网站账号待开通。请检查账号池或开通接口后重试。' }}</p>
-        </div>
-      </template>
-      <template #footer><el-button type="primary" @click="created = null">关闭并清除</el-button></template>
-    </el-dialog>
+    <QuestionForm :q="asking" :topics="file ? topicsOf(file.questions) : []" @close="asking = null" @done="asking = null; refresh()" />
   </div>
 </template>
 <script setup lang="ts">
-import { ArrowRight, Collection, Microphone, Connection, Download, Edit, Film, Monitor, OfficeBuilding, Plus, Refresh, Search, VideoCamera, VideoPlay } from '@element-plus/icons-vue';
-import { computed, ref } from 'vue';
-import type { Customer, CustomerInput, LoginChoice, NewAccount } from '../../shared/workspace.ts';
-import { api, attempt, clearNotices } from '../lib/api.ts';
-import { app, go, nav, pickPack } from '../lib/state.ts';
-import { daysFromNow, siteModes, timeOf, workspace } from '../lib/workspace.ts';
-import Materials from '../parts/Materials.vue';
+import { ChatDotSquare, DArrowLeft, Download, Microphone, MoreFilled, OfficeBuilding, Plus, Refresh, Search } from '@element-plus/icons-vue';
+import { ElMessageBox } from 'element-plus';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { matches, type CrmCustomer, type CrmDetail, type CrmQuestion } from '../../shared/crm.ts';
+import { api, attempt, clearNotices, when } from '../lib/api.ts';
+import { book, topicsOf } from '../lib/crm.ts';
 import { resources } from '../lib/resources.ts';
-import SiteOpening from '../parts/SiteOpening.vue';
-import SiteAccounts from '../parts/SiteAccounts.vue';
-import RelaySettings from '../parts/RelaySettings.vue';
-import Ready from '../parts/Ready.vue';
-const relay = ref<InstanceType<typeof RelaySettings>>();
+import { app, go, nav } from '../lib/state.ts';
+import { workspace } from '../lib/workspace.ts';
+import CustomerAbout from '../parts/CustomerAbout.vue';
+import CustomerFiles from '../parts/CustomerFiles.vue';
+import CustomerStage from '../parts/CustomerStage.vue';
+import CustomerVisits from '../parts/CustomerVisits.vue';
+import QuestionForm from '../parts/QuestionForm.vue';
+import QuestionImport from '../parts/QuestionImport.vue';
+import QuestionList from '../parts/QuestionList.vue';
 
-const { data, loading, error, refresh, updated } = workspace();
-const list = ref(false), search = ref(''), current = ref(app.selected?.customerId || ''), editing = ref(false), busy = ref('');
-const client = computed(() => data.value?.customers.find((c) => c.id === current.value));
-const site = computed(() => data.value?.sites.find((s) => s.id === client.value?.siteId));
-const login = ref<LoginChoice>(), preparing = ref(false), loadingLogins = ref(false);
-const pending = computed(() => !!busy.value || preparing.value || loadingLogins.value);
-const product = computed(() => app.selected?.customerId === current.value ? app.packs.find(p => p.id === site.value?.pack && !p.error) : undefined);
-let activation = 0;
-async function changeLogin(value?: LoginChoice) {
-  login.value = value;
-  const customerId = current.value, seq = ++activation;
-  if (!customerId || !site.value?.enabled) return;
-  if (app.selected?.customerId === customerId && app.selected.login?.id === value?.id && app.selected.login?.revision === value?.revision && app.selected.siteId === site.value.id) return;
-  preparing.value = true;
+const { data, loading: fetching, error: trouble, refresh: reload, updated } = workspace();
+const list = ref<CrmCustomer[] | null>(null), file = ref<CrmDetail | null>(null), problem = ref(''), reading = ref(false), search = ref(''), words = ref(''), past = ref(false), asking = ref<Partial<CrmQuestion> | null>(null);
+const loading = computed(() => fetching.value || reading.value), error = computed(() => problem.value || trouble.value), admin = computed(() => app.team.user?.role === 'admin');
+// other customers stay out of sight while somebody may be looking
+const listed = ref(!app.meeting && localStorage.getItem('customer-list') !== 'off'); watch(listed, (on) => { if (!app.meeting) localStorage.setItem('customer-list', on ? 'on' : 'off'); }); watch(() => !!app.meeting, (on) => { if (on) listed.value = false; });
+const archived = computed(() => list.value?.filter((c) => c.archived).length ?? 0);
+const shown = computed(() => (list.value ?? []).filter((c) => (past.value || search.value || !c.archived || c.id === book.customer) && [c.name, c.industry, c.ownerName, c.contact].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())));
+const active = computed(() => !!app.selected && data.value?.customers.find((c) => c.id === app.selected!.customerId)?.crm === book.customer), food = computed(() => data.value?.sites.some((s) => s.pack === 'smartmom-food' && data.value!.customers.some((c) => c.crm === book.customer && c.siteId === s.id)));
+const asked = computed(() => (file.value?.questions ?? []).filter((q) => matches(q, words.value)));
+const tabs = computed(() => { const f = file.value!; return [{ id: 'about' as const, name: '概况', n: 0 }, { id: 'files' as const, name: '资料', n: f.files.length }, { id: 'questions' as const, name: '历史问题', n: f.questions.length }, { id: 'visits' as const, name: '会议和演示', n: f.meetings.length }, { id: 'stage' as const, name: '演示和试用', n: f.trials.length }]; });
+
+let turn = 0;
+async function read() {
+  const id = book.customer, seq = ++turn; reading.value = true;
   try {
-    await attempt(async () => {
-      const active = await api.selectCustomer(customerId, value);
-      const packs = await api.packs();
-      if (seq !== activation || customerId !== current.value) return;
-      app.selected = active; app.packs = packs;
-      nav.arg = '';
-      if (active) pickPack(active.pack);
-    });
-  } finally { if (seq === activation) preparing.value = false; }
+    const [all, one] = await Promise.all([api.crm(), id ? api.crmOpen(id).catch((e: Error) => e) : null]); if (seq !== turn) return;
+    list.value = all; problem.value = '';
+    if (one instanceof Error) { if (all.some((c) => c.id === id)) throw one; book.customer = ''; file.value = null; } else file.value = one;
+  } catch (e) { if (seq === turn) { problem.value = (e as Error).message; list.value = null; file.value = null; } } finally { if (seq === turn) reading.value = false; }
 }
-const matches = computed(() => (data.value?.customers ?? []).filter((c) => (c.name + ' ' + c.username).toLowerCase().includes(search.value.trim().toLowerCase())));
-const initial = (): CustomerInput => ({ name: '', username: '', siteId: '', expiresAt: daysFromNow(), dailyLimit: 50, contact: '', notes: '' });
-const form = ref(initial()), created = ref<NewAccount | null>(null), reveal = ref(false);
-const until = computed({ get: () => new Date(form.value.expiresAt), set: (v: Date) => { form.value.expiresAt = v.getTime(); } });
-const locked = computed(() => !!form.value.id && client.value?.status === 'ready');
-const choices = computed(() => data.value?.sites.filter((s) => !s.local && s.enabled && (!s.exclusive || s.id === (form.value.id ? client.value?.siteId : '') || (app.team.user?.role === 'admin' && !data.value?.customers.some((c) => c.siteId === s.id)))) ?? []);
-async function release() {
-  activation++;
-  preparing.value = false;
-  return attempt(async () => {
-    app.selected = await api.selectCustomer(''); app.packs = await api.packs();
-    current.value = ''; login.value = undefined; loadingLogins.value = false;
-    return true;
-  });
+async function refresh() { await Promise.all([reload(), read()]); }
+async function open(id: string) {
+  if (id === book.customer && file.value) return;
+  clearNotices(); words.value = ''; if (nav.arg === 'choose') { book.tab = 'stage'; nav.arg = ''; }
+  book.customer = id; file.value = null; const seq = ++turn; reading.value = true;
+  const one = await attempt(() => api.crmOpen(id)); if (seq !== turn) return;
+  reading.value = false; if (one) file.value = one; else { book.customer = ''; void read(); }
 }
-async function choose(id: string) {
-  if (app.selected && id !== app.selected.customerId && !await release()) return;
-  clearNotices(); list.value = false;
-  if (current.value !== id) login.value = undefined;
-  current.value = id;
-}
-function edit(c?: Customer) { form.value = c ? { ...c } : initial(); editing.value = true; }
-async function handle(r?: NewAccount) {
-  if (!r) return;
-  editing.value = false;
-  if (r.password || r.websitePassword) { reveal.value = false; created.value = r; }
-  if (app.selected) await release();
-  current.value = r.customer.id; await refresh();
-}
+onMounted(() => { if (nav.arg === 'choose') { book.customer = ''; listed.value = !app.meeting; } void read(); });
+// coming back from a demo: the customer whose site is open
+watch(data, (w) => { const own = w?.customers.find((c) => c.id === app.selected?.customerId)?.crm; if (own && !book.customer && nav.arg !== 'choose') { book.tab = 'stage'; void open(own); } });
+async function release() { await attempt(async () => { app.selected = await api.selectCustomer(''); app.packs = await api.packs(); }); if (book.tab === 'stage') book.tab = 'about'; }
+
+const form = reactive({ id: '', name: '', industry: '', contact: '', notes: '' }), editing = ref(false), saving = ref(false), twin = computed(() => list.value?.find((c) => c.id !== form.id && c.name === form.name.trim()));
+function edit(c?: CrmCustomer) { Object.assign(form, { id: c?.id ?? '', name: c?.name ?? '', industry: c?.industry ?? '', contact: c?.contact ?? '', notes: c?.notes ?? '' }); editing.value = true; }
 async function save() {
-  if (busy.value) return;
-  busy.value = 'save';
-  await handle(await attempt(() => api.saveCustomer(form.value), (v) => v.customer.status === 'pending' ? '已保存，网站账号待开通' : '客户已保存'));
-  busy.value = '';
+  if (saving.value || !form.name.trim()) return; saving.value = true;
+  const id = await attempt(() => api.crmSave({ ...form, id: form.id || undefined }), '已保存'); saving.value = false; if (!id) return;
+  editing.value = false; if (!form.id) { book.tab = 'about'; book.customer = id; file.value = null; } await refresh();
 }
-async function issue() {
-  busy.value = 'issue'; await handle(await attempt(() => api.issueWebsite(current.value), (v) => v.customer.status === 'pending' ? '网站账号仍待开通' : '网站账号已开通')); busy.value = '';
-}
-async function launch(what: 'open' | 'demo' | 'record' | 'publish') {
-  if (pending.value) return;
-  busy.value = what;
-  await attempt(async () => {
-    const active = what === 'open' ? await api.openSite(current.value, login.value) : await api.selectCustomer(current.value, login.value);
-    app.selected = active; app.packs = await api.packs();
-    if (!active || what === 'open') return;
-    if (!app.packs.some((p) => p.id === active.pack && !p.error)) throw new Error('尚未安装该站点的产品包，请退出客户空间后检查配置');
-    pickPack(active.pack);
-    if (what === 'demo') {
-      if (!product.value?.scripts.length) throw new Error('当前没有可用的浏览讲解脚本，请联系管理员配置产品包');
-      nav.sharing = true;
-    }
-    go(what === 'record' ? 'scripts' : what, what === 'record' ? 'record' : '');
-  });
-  if (what === 'open') app.selected = (await attempt(() => api.boot()))?.selected ?? null;
-  busy.value = '';
+async function act(what: string) {
+  const c = file.value!.customer; if (what === 'edit') { edit(c); return; }
+  if (what === 'archive') {
+    if (!c.archived && !await ElMessageBox.confirm('归档后从名单里收起，不能再加资料和问题，随时可以恢复。试用账号不受影响。', `归档“${c.name}”`, { confirmButtonText: '归档' }).then(() => true, () => false)) return;
+    await attempt(() => api.crmArchive(c.id, !c.archived), c.archived ? '已恢复' : '已归档'); await refresh(); return;
+  }
+  if (!await ElMessageBox.prompt('资料、会议和没有整理的问题会一起删除，不能恢复。已经给大家学的问答会留下，去掉来源。确定要删，请输入客户名称。', `删除“${c.name}”`, { type: 'warning', confirmButtonText: '删除', inputValidator: (v) => v?.trim() === c.name || '和客户名称不一样' }).then(() => true, () => false)) return;
+  if (await attempt(async () => { await api.crmDelete(c.id); return true; }, '已删除')) { book.customer = ''; file.value = null; await refresh(); }
 }
 </script>
 <style scoped>
-.start {display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:248px;height:clamp(256px,37vh,400px);padding:38px clamp(34px,4.6vw,76px);color:#fff;border-radius:15px;background:linear-gradient(90deg,rgba(1,30,34,.68),rgba(5,38,39,.15)),url('../design/images/production.webp') 65% 50%/cover;}
-.start h2 {font-size:clamp(26px,2.36vw,38px);font-weight:630;letter-spacing:.025em;line-height:1.35;}
-.start p {margin:10px 0 28px;color:#d7e8e7;max-width:53%;font-size:14px;}
-.start .el-button {height:44px;border:0;background:#ffc578;color:#163536;font-weight:650;padding-inline:23px;}
-.start .el-button:hover {background:#ffd69b;}
-.tools {margin-top:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;}
-.tools header {grid-column:1/-1;padding:16px 22px;font-size:15px;}
-.tools button {display:flex;align-items:center;text-align:left;gap:13px;padding:22px 18px;}
-.tools button+button {border-left:1px solid var(--sp-hairline);}
-.tools button:hover {background:var(--sp-surface-2);}
-.tools button>.el-icon:first-child {flex-shrink:0;font-size:19px;width:39px;height:39px;background:#e3f2ef;color:#136960;border-radius:11px;}
-.tools button>.el-icon:last-child {margin-left:auto;color:#789591;}
-.tools small {display:block;font-size:12.5px;color:var(--sp-text-3);margin-top:3px;}
-.tools b {font-weight:600;}
-@media(max-width:1180px){.tools button{gap:9px;padding:18px 14px;}.tools button>.el-icon:last-child{display:none;}.tools small{font-size:12px;}}
-.summary { padding: 22px 26px; } h2 { font-size: 21px; overflow-wrap:anywhere; } .info { display:grid; grid-template-columns: 2fr 1.6fr 1fr; gap:18px; margin:20px 0 15px; border-top:1px solid var(--sp-hairline); padding-top:16px; }
-label { display:block; color:var(--sp-text-3); font-size:13px; margin-bottom:3px; } .info span { overflow-wrap:anywhere; } details summary { color:var(--sp-primary); cursor:pointer; width: fit-content; } details p { white-space:pre-wrap; margin-top:8px; overflow-wrap:anywhere; }
-.stage { margin:16px 0; border-color:var(--sp-border-strong); overflow:hidden; }
-.stage > header { gap:9px; color:var(--sp-primary); }
-.setup { display:grid; grid-template-columns:minmax(220px,1fr) minmax(300px,0.9fr); gap:18px; padding:18px 24px; align-items:center; }
-.site h2 { font-size:19px; margin-bottom:4px; }
-.site p { font-size:13px; line-height:1.5; }
-.actions { border-top:1px solid var(--sp-hairline); background:var(--sp-surface-2); padding:14px 24px; gap:10px; }
-.actions .el-button { margin:0; }
-@media(max-width:1160px) { .actions { padding:12px 16px; } .actions .el-button { padding:8px 12px; } }
-@media(max-width:980px) { .setup { grid-template-columns:1fr; } }
-.bottom { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(255px,1fr); gap:16px; align-items:start; }
-.accounts > div { padding: 12px 18px; overflow-wrap:anywhere; } .accounts > p { padding:0 18px; } .accounts > button { margin: 12px 18px; }
-.picker { padding-top:14px; } .picker button { width:100%; text-align:left; padding:12px; border-radius:6px; } .picker button:hover { background:var(--sp-primary-soft); } .picker span { color:var(--sp-text-3); }
-.two { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .reveal,.credentials { margin-top:16px; } .credentials p { overflow-wrap:anywhere; padding: 3px 0; } .credentials code { font-size:15px; } hr { border:none; border-bottom:1px solid var(--sp-border); margin:12px 0; }
-.summary {position:relative;isolation:isolate;overflow:hidden;padding:18px 23px 15px;border:0;color:#f7fbfa;background:#0d3235;}
-.summary::before,.summary::after {content:'';position:absolute;inset:0;z-index:-1;}
-.summary::before{background:url('../design/images/production.webp') right 51%/cover;}
-.summary.food::before {background-image:url('../design/images/food.webp');background-position:center 53%;}
-.summary::after{background:linear-gradient(95deg,#063136 0%,#053033ed 32%,#062729bf 63%,#14202170);}
-.summary .info {margin:12px 0 10px;border-color:#ffffff24;padding-top:12px;grid-template-columns:minmax(0,1.9fr) minmax(150px,1.4fr) minmax(100px,1fr);max-width:870px;}
-.summary .info span {font-weight:550;text-shadow:0 1px 3px #062128;}
-.summary label,.summary .link,.summary details summary {color:#d1e6e3;font-size:12px;}
-.summary .link {border-bottom:1px dashed #b4d0ce;}
-.summary .el-button {--el-button-bg-color:#0a292bc7;--el-button-text-color:#fff;--el-button-border-color:#ffffff63;--el-button-hover-text-color:#fff;--el-button-hover-bg-color:#165e5a;--el-button-hover-border-color:#ffffff88;}
-.summary .row h2{min-width:0;max-width:55%;}
-.summary .row .link{white-space:nowrap;}
-.summary details p {padding:10px 12px;border-radius:8px;background:#052729bd;}
-.stage {border-color:var(--sp-border);margin:18px 0;}
-.stage>header {padding:13px 22px;color:#1a383a;font-size:15px;}
-.stage>header>.el-icon {color:var(--sp-primary);}
-.actions {padding-block:15px;gap:9px;}
-.actions .el-button--primary {min-width:136px;}
-@media(max-width:1250px){.actions {padding:12px 14px;gap:7px;}.actions .el-button {padding:8px 10px;}.actions .el-button--primary{min-width:104px;}.summary .el-button+.el-button{margin-left:0;}}
+.cols { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 16px; overflow: hidden; padding-bottom: 18px; } .alone { grid-template-columns: minmax(0, 1fr); } .cols > * { min-height: 0; } .scroll { overflow: auto; min-height: 0; } .main { padding: 0 3px 10px; margin: 0 -3px; }
+.names { display: flex; flex-direction: column; overflow: hidden; } .find { display: flex; gap: 4px; padding: 12px 8px 8px 12px; } .find .ghost { padding: 0 6px; } .names .scroll { flex: 1; padding: 0 8px 8px; }
+.names .scroll button { position: relative; width: 100%; display: grid; gap: 1px; text-align: left; padding: 9px 11px; border-radius: 8px; } .names .scroll button:hover { background: var(--sp-surface-2); } .names .scroll .on { background: var(--sp-primary-soft); } .names b { font-weight: 600; } .names .scroll i { position: absolute; right: 9px; top: 11px; min-width: 19px; padding: 0 5px; border-radius: 99px; background: var(--sp-warn-soft); color: var(--sp-warn-ink); font-style: normal; font-size: 12px; line-height: 19px; text-align: center; } .names button:has(i) b { padding-right: 26px; }
+.none { padding: 14px 11px; } .past { padding: 10px; border-top: 1px solid var(--sp-hairline); }
+.start { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 230px; height: clamp(240px, 37vh, 390px); padding: 34px clamp(30px, 4vw, 66px); color: #fff; border-radius: 15px; background: linear-gradient(90deg, rgba(1, 30, 34, .68), rgba(5, 38, 39, .15)), url('../design/images/production.webp') 65% 50%/cover; }
+.start h2 { font-size: clamp(24px, 2.2vw, 36px); font-weight: 630; letter-spacing: .025em; line-height: 1.35; } .start p { margin: 10px 0 24px; color: #d7e8e7; max-width: 62%; } .start .el-button { height: 44px; border: 0; background: #ffc578; color: #163536; font-weight: 650; padding-inline: 23px; }
+.tools { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; } .tools button { display: flex; align-items: center; text-align: left; gap: 13px; padding: 20px 18px; } .tools button + button { border-left: 1px solid var(--sp-hairline); } .tools button:hover { background: var(--sp-surface-2); } .tools .el-icon { flex: none; font-size: 19px; width: 39px; height: 39px; background: var(--sp-primary-soft); color: var(--sp-primary); border-radius: 11px; } .tools b { font-weight: 600; } .tools small { display: block; font-size: 12.5px; color: var(--sp-text-3); }
+.summary { position: relative; isolation: isolate; overflow: hidden; padding: 17px 22px 0; margin-bottom: 16px; border-radius: var(--sp-r-lg); color: #f7fbfa; background: #0d3235; } .summary::before, .summary::after { content: ''; position: absolute; inset: 0; z-index: -1; } .summary::before { background: url('../design/images/production.webp') right 51%/cover; } .summary.food::before { background-image: url('../design/images/food.webp'); background-position: center 53%; } .summary::after { background: linear-gradient(95deg, #063136 0%, #053033ed 45%, #062729c9 75%, #142021a0); }
+.summary h2 { font-size: 21px; min-width: 0; overflow-wrap: anywhere; } .summary > p { margin-top: 4px; font-size: 13px; color: #d1e6e3; overflow-wrap: anywhere; } .summary .tag { background: #ffffff24; color: #fff; } .summary .el-button { --el-button-bg-color: #0a292bc7; --el-button-text-color: #fff; --el-button-border-color: #ffffff63; --el-button-hover-text-color: #fff; --el-button-hover-bg-color: #165e5a; --el-button-hover-border-color: #ffffff88; --el-button-disabled-bg-color: #0a292b80; --el-button-disabled-text-color: #ffffff80; --el-button-disabled-border-color: #ffffff33; } .summary .el-button + .el-button { margin-left: 0; }
+.summary nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 13px -8px 0; } .summary nav button { padding: 8px 13px 10px; color: #cfe3e0; border-bottom: 3px solid transparent; white-space: nowrap; } .summary nav button:hover { color: #fff; } .summary nav .on { color: #fff; font-weight: 600; border-color: #ffbc62; } .summary nav i { margin-left: 6px; font-style: normal; font-size: 12px; opacity: .8; }
+.words { max-width: 230px; } @media (max-width: 1180px) { .cols:not(.alone) { grid-template-columns: 196px minmax(0, 1fr); } } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .twin { margin: -8px 0 14px; color: var(--sp-warn-ink); }
 </style>

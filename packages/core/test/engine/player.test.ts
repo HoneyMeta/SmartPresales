@@ -375,6 +375,16 @@ describe('陪讲', () => {
     p.next(); await p.finished();
     expect(audio.played).toHaveLength(0); expect(p.state.phase).toBe('finished');
   });
+  it('练习课没操作完时点“下一步”不会跳过，普通脚本照旧', async () => {
+    const steps = [{ id: 'a', title: '新建', say: '人来讲。', actions: [{ do: 'click', target: '#1', writes: true }] }, { id: 'b', title: '二', say: '第二步。', actions: [{ do: 'click', target: '#2' }] }];
+    for (const practice of [true, undefined]) {
+      b.calls = []; b.actDelay = 40; const p = make(), pack = makePack(steps); pack.scripts[0]!.practice = practice;
+      await p.start(pack, 's', { mode: 'assist' }); await until(() => p.state.phase === 'running' && p.state.step?.id === 'a'); p.next();
+      if (practice) { expect(p.state.notice?.text).toContain('还在操作'); await until(() => p.state.phase === 'waiting'); expect(p.state.notice).toBeNull(); expect(p.state.step?.id).toBe('a'); expect(b.calls).toContain('click #1'); p.next(); }
+      await until(() => p.state.step?.id === 'b' && p.state.phase === 'waiting'); await p.stop();
+    }
+    b.actDelay = 1;
+  });
 });
 
 describe('元素位置变了', () => {

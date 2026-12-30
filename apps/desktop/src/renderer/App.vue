@@ -40,6 +40,7 @@
         <Meeting v-if="staff" v-show="nav.page === 'meeting'" :key="'meeting-' + app.team.user?.id + '-' + (app.selected?.customerId || '')" />
         <template v-if="!sharing">
           <Customers v-if="nav.page === 'customers' && app.team.user" />
+          <Questions v-if="nav.page === 'questions' && app.team.user" />
           <Sites v-if="nav.page === 'sites' && app.team.user?.role === 'admin'" />
           <Scripts v-if="nav.page === 'scripts'" />
           <Knowledge v-if="nav.page === 'knowledge'" />
@@ -51,13 +52,14 @@
       </div>
     </main>
     <Welcome v-if="greet && !sharing" />
+    <KeepVisit v-if="app.team.user && !sharing" />
   </div>
   <div v-else class="loading"><div><BrandMark :size="62" /><h1>蜂元售前智能体</h1><span>SmartPresales</span><div class="load-track"><i /></div><p>正在准备工作台…</p></div></div>
   <Preparation v-if="started && app.team.phase === 'in' && app.team.user" :key="app.team.user.id" />
 </template>
 
 <script setup lang="ts">
-import { Close, Lock, Unlock, Microphone, Collection, Document, Download, Files, Monitor, OfficeBuilding, Promotion, Setting, Tickets, VideoPlay } from '@element-plus/icons-vue';
+import { ChatDotSquare, Close, Lock, Unlock, Microphone, Collection, Document, Download, Files, Monitor, OfficeBuilding, Promotion, Setting, Tickets, VideoPlay } from '@element-plus/icons-vue';
 import { ElMessageBox } from 'element-plus';
 import { computed, onMounted, ref, watch } from 'vue';
 import { api, attempt, clearNotices } from './lib/api.ts';
@@ -80,9 +82,11 @@ import Portal from './pages/Portal.vue';
 import Customers from './pages/Customers.vue';
 import Meeting from './pages/Meeting.vue';
 import Sites from './pages/Sites.vue';
+import Questions from './pages/Questions.vue';
+import KeepVisit from './parts/KeepVisit.vue';
 
 const NAV: { page: PageName; title: string; icon: object }[] = [
-  { page: 'customers', title: '客户工作台', icon: OfficeBuilding }, { page: 'sites', title: '站点管理', icon: Monitor },
+  { page: 'customers', title: '客户工作台', icon: OfficeBuilding }, { page: 'questions', title: '客户问题库', icon: ChatDotSquare }, { page: 'sites', title: '站点管理', icon: Monitor },
   { page: 'meeting', title: '会议助理', icon: Microphone },
   { page: 'demo', title: '演示', icon: VideoPlay }, { page: 'scripts', title: '脚本', icon: Document }, { page: 'knowledge', title: '知识库', icon: Collection },
   { page: 'delivery', title: '实施', icon: Tickets }, { page: 'records', title: '记录', icon: Files }, { page: 'publish', title: '发布', icon: Promotion }, { page: 'settings', title: '设置', icon: Setting },
@@ -90,7 +94,7 @@ const NAV: { page: PageName; title: string; icon: object }[] = [
 const sharing = computed(() => nav.sharing || (live.value && !!app.team.user));
 watch(sharing, (v) => { if (v) clearNotices(); }, { flush: 'sync' });
 const items = computed(() => NAV.filter(({page}) => {
-  if (page === 'customers') return !!app.team.user;
+  if (page === 'customers' || page === 'questions') return !!app.team.user;
   if (page === 'meeting') return staff.value;
   if (page === 'sites') return app.team.user?.role === 'admin';
   if (app.selected?.browseOnly && ['scripts', 'publish'].includes(page)) return false;
@@ -144,7 +148,7 @@ nav button:hover { background: var(--sp-surface-3); }
 nav button.on { background: var(--sp-primary-soft); color: var(--sp-primary); font-weight: 600; }
 .onair { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--sp-amber); animation: air 1.6s ease-in-out infinite; } @keyframes air { 50% { opacity: 0.35; } }
 nav { min-height:0; overflow-y:auto; }
-.foot { margin-top: auto; padding: 10px; display: grid; gap: 8px; }
+.foot { margin-top: auto; padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .job { padding: 8px 10px; background: var(--sp-surface-2); border-radius: var(--sp-r-md); font-size: 12.5px; }
 .track { height: 3px; margin-top: 6px; border-radius: 3px; background: var(--sp-surface-3); overflow: hidden; } .track i { display: block; height: 100%; background: var(--sp-cyan); transition: width 0.25s; } .track .wait { animation: slide 1.2s ease-in-out infinite alternate; } @keyframes slide { to { margin-left: 82%; } }
 .chrome { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: var(--sp-r-md); font-size: 12.5px; color: var(--sp-text-2); text-align: left; } .chrome:hover { background: var(--sp-surface-3); }

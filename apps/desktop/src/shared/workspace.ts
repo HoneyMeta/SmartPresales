@@ -11,6 +11,8 @@ export interface CodeEdition { id: string; pack: string; version: string; /** a 
 export interface Customer {
   id: string; name: string; contact: string; notes: string; siteId: string; username: string;
   expiresAt: number; dailyLimit: number; status: 'ready' | 'pending' | 'manual'; websiteUser: string;
+  /** staff: the customer this trial account belongs to */
+  crm?: string | null;
 }
 export interface Material { id: string; customerId: string; name: string; size: number; published: boolean; updatedAt: number }
 export interface Workspace {

@@ -8,7 +8,7 @@ import { api, attempt, clearNotices, on } from './api.ts';
 import { resources } from './resources.ts';
 
 type Boot = Result<'boot'>;
-export type PageName = 'demo' | 'scripts' | 'knowledge' | 'delivery' | 'records' | 'publish' | 'settings' | 'customers' | 'sites' | 'meeting';
+export type PageName = 'demo' | 'scripts' | 'knowledge' | 'delivery' | 'records' | 'publish' | 'settings' | 'customers' | 'sites' | 'meeting' | 'questions';
 export const app = reactive({} as Boot & { tasks: TaskState[]; ready: boolean; meeting?: AppEvents['meeting']; teamAI?: boolean });
 /** Not a customer: staff of a team, or somebody working alone. */
 export const staff = computed(() => mayMeet(app.team));
